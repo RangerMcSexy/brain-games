@@ -32,7 +32,7 @@ export default async function puddle(ctx) {
         ctx.say(`${model}, ${answer}!`);
         await duck.animate([{ transform: 'none', easing: 'ease-out' }, { transform: `translate(${(p.x - d.x) / 2}px,${Math.min(0, y) - d.h * .35}px) rotate(8deg)`, easing: 'ease-in' }, { transform: `translate(${p.x - d.x}px,${y}px)` }], { duration: calm.matches ? 200 : 780, fill: 'forwards' }).finished.catch(() => {});
         if (!ctx.alive) return;
-        sfx.splash(); const s = h(`<div class="splash">${A.splash()}</div>`); b.append(s); animate(s, 'splashing'); burst(b, ['#8fd6f0', '#6db9d8', '#fff'], 14);
+        sfx.splash(); const s = h(`<div class="splash">${A.splash()}</div>`); b.append(s); animate(s, 'splashing'); burst(b, ['#afd7e7', '#9bc6d9', '#fff'], 14);
         await ctx.wait(900); s.remove(); done();
       });
     });

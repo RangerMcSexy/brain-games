@@ -35,4 +35,4 @@ There is no build step. Serve the folder, for example `python3 -m http.server`, 
 
 ## Credits
 
-Artwork, characters and music and sound effects are original to this project. Speech uses the device's own voice. Fonts: Sniglet and Quicksand, under the SIL Open Font License (see `fonts/`).
+Artwork, characters and music and sound effects are original to this project. Speech uses the device's own voice. Fonts: Itim and Quicksand, under the SIL Open Font License (see `fonts/`).

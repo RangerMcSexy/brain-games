@@ -61,7 +61,7 @@ export default async function picnic(ctx) {
           if (ok) return;
           if (f !== want) { show(); return ctx.miss(b, `That's ${NAME[f]}. ${GUESTS[g]} wants ${some}.`); }
           ok = true; ctx.good(); ctx.next([]); if (!dropped) await fly(b, me, { size: 30 }); b.classList.add('gone'); if (!ctx.alive) return;
-          sfx.crunch(); animate(me, 'chomp'); burst(me, ['#ffd9a0', '#ff9dbb', '#ffe27a'], 9); r();
+          sfx.crunch(); animate(me, 'chomp'); burst(me, ['#efd9b7', '#f2b6c7', '#efdea4'], 9); r();
         };
         carry(b, { onTap: () => give(), onDrop: p => { if (!near(p, me, 1.3)) return false; give(true); return f === want; } });
         tray.append(b); if (f === want) ctx.next([b]);

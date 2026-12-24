@@ -7,13 +7,13 @@ const FOOD = {
   egg: ['egg', 'eggs'], strawberry: ['strawberry', 'strawberries'], banana: ['banana', 'bananas'], apple: ['apple', 'apples'],
   carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], tomato: ['tomato', 'tomatoes'], mushroom: ['mushroom', 'mushrooms'], cheese: ['piece of cheese', 'pieces of cheese'], butter: ['pat of butter', 'pats of butter'], milk: ['carton of milk', 'cartons of milk'], flour: ['bag of flour', 'bags of flour'],
 };
-const MIX = { egg: '#ffdf8a', strawberry: '#ff9dbb', banana: '#ffe79a', apple: '#ffcf9e', carrot: '#ffb469', cookie: '#d9a066', tomato: '#ff9a7a', mushroom: '#f3dcc4', cheese: '#ffdf6b', butter: '#ffe27a', milk: '#fff3dc', flour: '#fff6e3' };
-const ICING = [['#ff8fb1', 'pink icing'], ['#8fd6f0', 'blue icing'], ['#ffdc5e', 'yellow icing'], ['#b79ced', 'purple icing']];
+const MIX = { egg: '#efdcac', strawberry: '#f2b6c7', banana: '#efe1b5', apple: '#f0d3b6', carrot: '#f1c499', cookie: '#dab896', tomato: '#f3b5a1', mushroom: '#e8dacc', cheese: '#efdd9d', butter: '#efdea4', milk: '#fdf3e0', flour: '#fef6e6' };
+const ICING = [['#f3aec1', 'pink icing'], ['#afd7e7', 'blue icing'], ['#efdb97', 'yellow icing'], ['#c4b5e6', 'purple icing']];
 const SWEET = ['strawberry', 'star', 'heart', 'flower'];
 const BAKES = {
-  cupcake: { one: 'cupcake', name: 'cupcakes', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'banana'], draw: A.plainCupcake, blank: '#fff0da', paints: ICING, tops: SWEET, spots: [[50, 12], [31, 27], [69, 27], [22, 46], [78, 46], [50, 26], [38, 55], [62, 55]] },
-  pizza: { one: 'pizza', name: 'pizza', food: ['flour', 'tomato', 'cheese', 'mushroom', 'milk'], draw: A.plainPizza, blank: '#ffe9b8', paints: [['#e8543f', 'tomato sauce'], ['#ffdc6b', 'melted cheese'], ['#9ccf6a', 'green pesto'], ['#fff3dc', 'creamy sauce']], tops: ['tomato', 'mushroom', 'cheese', 'carrot'], spots: [[50, 24], [28, 35], [72, 35], [26, 60], [74, 60], [50, 72], [37, 70], [63, 70]] },
-  cake: { one: 'birthday cake', name: 'a birthday cake', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'carrot'], draw: A.plainCake, blank: '#fff0da', paints: ICING, tops: SWEET, spots: [[34, 60], [66, 60], [18, 62], [82, 62], [50, 64], [30, 82], [70, 82], [50, 84]], candles: true },
+  cupcake: { one: 'cupcake', name: 'cupcakes', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'banana'], draw: A.plainCupcake, blank: '#fdf0de', paints: ICING, tops: SWEET, spots: [[50, 12], [31, 27], [69, 27], [22, 46], [78, 46], [50, 26], [38, 55], [62, 55]] },
+  pizza: { one: 'pizza', name: 'pizza', food: ['flour', 'tomato', 'cheese', 'mushroom', 'milk'], draw: A.plainPizza, blank: '#efe2c5', paints: [['#e99080', 'tomato sauce'], ['#efdb9d', 'melted cheese'], ['#b4d49a', 'green pesto'], ['#fdf3e0', 'creamy sauce']], tops: ['tomato', 'mushroom', 'cheese', 'carrot'], spots: [[50, 24], [28, 35], [72, 35], [26, 60], [74, 60], [50, 72], [37, 70], [63, 70]] },
+  cake: { one: 'birthday cake', name: 'a birthday cake', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'carrot'], draw: A.plainCake, blank: '#fdf0de', paints: ICING, tops: SWEET, spots: [[34, 60], [66, 60], [18, 62], [82, 62], [50, 64], [30, 82], [70, 82], [50, 84]], candles: true },
 };
 const EATERS = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', frog: 'Frog', owl: 'Owl' };
 
@@ -68,7 +68,7 @@ export default async function bake(ctx) {
 
   // Stir
   card.classList.add('hide'); tray.innerHTML = ''; stage.classList.add('solo');
-  mix.innerHTML = A.batter('#ffc1d4');
+  mix.innerHTML = A.batter('#f0cad5');
   const spoon = h(`<div class="spoon">${A.spoon()}</div>`), ring = h('<div class="ring"><i></i></div>');
   bowl.insertBefore(spoon, bowl.children[3]); scene.append(ring);
   ctx.ask('Now stir it all up! Round and round.'); ctx.next([bowl]);
@@ -165,7 +165,7 @@ export default async function bake(ctx) {
     const bite = () => {
       if (bites > 2 || performance.now() - last < 350) return;
       last = performance.now(); cake.classList.replace(`bite${bites}`, `bite${bites + 1}`) || cake.classList.add('bite1'); bites++;
-      ctx.good(); sfx.crunch(); animate(eater, 'chomp'); burst(eater, ['#ffd9a0', '#d9964e', '#ff9dbb'], 8);
+      ctx.good(); sfx.crunch(); animate(eater, 'chomp'); burst(eater, ['#efd9b7', '#dbb28a', '#f2b6c7'], 8);
       if (bites === 3) { ctx.next([]); r(); } else ctx.say(pick(['Yum!', 'Munch munch!', 'Mmm!', 'Nom nom!']));
     };
     tap(cake, bite); tap(eater, bite);

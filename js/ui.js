@@ -90,7 +90,7 @@ export async function fly(from, to, { ms = 480, size, arc = .22, spin = 0, start
 }
 export const animate = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); el.addEventListener('animationend', () => el.classList.remove(name), { once: true }); };
 
-export function burst(el, colours = ['#ffc53d', '#ff8fb1', '#8fd6f0', '#fff'], n = 10) {
+export function burst(el, colours = ['#f0ce8a', '#f3aec1', '#afd7e7', '#fff'], n = 10) {
   if (calm.matches) return;
   const c = mid(el);
   for (let i = 0; i < n; i++) {
@@ -106,7 +106,7 @@ export function confetti() {
   if (calm.matches) return;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1);
   cv.className = 'confetti'; cv.width = innerWidth * k; cv.height = innerHeight * k; document.body.append(cv);
-  const cols = ['#e8476f', '#ffc53d', '#51b749', '#2f9fe0', '#9a5fd0', '#ff8a2b'];
+  const cols = ['#ea8a99', '#f0ce8a', '#8dbd8a', '#80b8e0', '#b493d7', '#f4ad7e'];
   const bits = Array.from({ length: 110 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height * .7, v: (2.5 + Math.random() * 3) * k, w: (7 + Math.random() * 7) * k, s: Math.random() * 6, c: pick(cols), round: Math.random() < .4 }));
   const t0 = performance.now(); let was = t0;
   (function frame(t) {

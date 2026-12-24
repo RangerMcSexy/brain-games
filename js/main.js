@@ -53,7 +53,7 @@ function home(first) {
   const blooms = el.querySelector('.blooms');
   for (let i = 0; i < Math.min(state.stars, 60); i++) {
     const x = (i * 61.8 + 7) % 96 + 1, y = (i * 38.2 + 11) % 66 + 31;
-    blooms.append(h(`<i style="left:${x}%;top:${y}%;--c:${['#ff8fb1', '#fff', '#ffc53d', '#b79ced', '#ff7a5c'][i % 5]}"></i>`));
+    blooms.append(h(`<i style="left:${x}%;top:${y}%;--c:${['#f3aec1', '#fff', '#f0ce8a', '#c4b5e6', '#f5a490'][i % 5]}"></i>`));
   }
   // Things to poke: the sun swaps with the moon, and clouds rain on the flowers.
   const sky = h('<button class="sky-ball" aria-label="Sun and moon"></button>'), land = el.querySelector('.land');
@@ -180,7 +180,7 @@ async function celebrate(id, won) {
 }
 
 // ---------- sticker book ----------
-const badge = (s, on) => `<svg class="art badge ${on ? '' : 'locked'}" viewBox="-60 -60 120 120" aria-hidden="true"><g fill="${on ? { 1: '#ff8fb1', 3: '#59b8c9', 6: '#ffc53d' }[s.need] : '#e3d2b4'}">${Array.from({ length: 14 }, (_, i) => `<circle cx="${Math.cos(i / 14 * 6.2832) * 45}" cy="${Math.sin(i / 14 * 6.2832) * 45}" r="12"/>`).join('')}<circle r="48"/></g><circle r="43" fill="${on ? '#dff3fb' : '#f0e2c6'}"/><g transform="translate(-30 -30) scale(.6)">${A.art(s.art).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
+const badge = (s, on) => `<svg class="art badge ${on ? '' : 'locked'}" viewBox="-60 -60 120 120" aria-hidden="true"><g fill="${on ? { 1: '#f3aec1', 3: '#92c6d0', 6: '#f0ce8a' }[s.need] : '#ded4c2'}">${Array.from({ length: 14 }, (_, i) => `<circle cx="${Math.cos(i / 14 * 6.2832) * 45}" cy="${Math.sin(i / 14 * 6.2832) * 45}" r="12"/>`).join('')}<circle r="48"/></g><circle r="43" fill="${on ? '#e1f2f9' : '#e6decd'}"/><g transform="translate(-30 -30) scale(.6)">${A.art(s.art).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
 
 function stickers() {
   const el = h(`<main class="screen book"><header><div class="count"><b>${STICKERS.filter(hasSticker).length}</b>${A.art('book')}</div></header><div class="grid"></div></main>`);
