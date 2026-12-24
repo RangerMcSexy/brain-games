@@ -1,4 +1,4 @@
-// Rainbow: find the colour you hear. At level 3, work out what two colours mix to make.
+// Rainbow: find the colour you hear, then what two colours mix to make, then what comes next in a pattern.
 import * as A from '../art.js';
 import { h, tap, burst, animate, shuffle, calm } from '../ui.js';
 import { sfx, canSpeak } from '../sound.js';
@@ -9,33 +9,35 @@ const blob = c => `<i class="blob" style="--c:${A.COLOURS[c]}"></i>`;
 
 export default async function rainbow(ctx) {
   const { stage, level } = ctx;
-  const order = level === 1 ? ['red', 'yellow', 'green', 'blue'] : ALL, show = level === 1 ? 3 : 4;
+  const order = ALL, show = 4;
   ctx.pips(order.length + 1);
   const step = 36 / (order.length - 1), width = step * 1.06;
   stage.innerHTML = `<div class="scene sky"><div class="card hintcard"></div><svg class="art arc" viewBox="0 0 200 106">${order.map((c, i) => { const r = 88 - i * step * 1.15; return `<path d="M${100 - r} 104A${r} ${r} 0 0 1 ${100 + r} 104" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${width * 1.15}"/><path class="band" d="M${100 - r} 104A${r} ${r} 0 0 1 ${100 + r} 104" fill="none" stroke="${A.COLOURS[c]}" stroke-width="${width * 1.17}" pathLength="1"/>`; }).join('')}</svg><div class="pal">${A.unicorn(ctx.worn)}</div></div><div class="tray balloons"></div>`;
   const [scene, tray] = stage.children, card = scene.querySelector('.hintcard'), bands = scene.querySelectorAll('.band'), pal = scene.querySelector('.pal');
   for (const [i, c] of order.entries()) {
-    const mix = level === 3 && MIXES[c];
-    // Beginners see the colour as well as hear it; so does anyone playing without a voice.
-    const picture = mix ? `${blob(mix[0])}<b>+</b>${blob(mix[1])}` : (level === 1 || !canSpeak()) ? blob(c) : '';
-    card.innerHTML = picture; card.classList.toggle('hide', !picture); if (picture) animate(card, 'enter');
-    let others = ALL.filter(x => x !== c); if (level === 1) others = others.filter(x => !['orange', 'purple'].includes(x) || c === 'green');
+    const mix = level > 1 && MIXES[c];
+    // Patterns: red blue red blue, or red blue blue red blue blue. The next one is always c.
+    const other = level === 3 && !mix && shuffle(ALL.filter(x => x !== c))[0], row = other && (i % 2 ? [c, other, c, other] : [c, other, other, c, other, other]);
+    // Anyone playing without a voice sees the colour instead of hearing it.
+    const picture = row ? `${row.map(blob).join('')}<b>?</b>` : mix ? `${blob(mix[0])}<b>+</b>${blob(mix[1])}` : !canSpeak() ? blob(c) : '';
+    card.innerHTML = picture; card.classList.toggle('hide', !picture); card.classList.toggle('pattern', !!row); if (picture) animate(card, 'enter');
+    const others = ALL.filter(x => x !== c && x !== other);
     tray.innerHTML = '';
     await new Promise(done => {
       let ok = false;
-      for (const [j, k] of shuffle([c, ...shuffle(others).slice(0, show - 1)]).entries()) {
+      for (const [j, k] of shuffle([c, ...(other ? [other] : []), ...shuffle(others)].slice(0, show)).entries()) {
         const b = h(`<button class="item balloon" aria-label="${k}" style="--d:${j * -.7}s">${A.balloon(A.COLOURS[k])}</button>`);
         tap(b, async () => {
           if (ok) return;
-          if (k !== c) return ctx.miss(b, mix ? `That's ${k}. ${mix[0]} and ${mix[1]} make ${c}. Find ${c}.` : `That's ${k}. Can you find ${c}?`);
+          if (k !== c) return ctx.miss(b, row ? `That's ${k}. Listen. ${row.join(', ')}. What comes next?` : mix ? `That's ${k}. ${mix[0]} and ${mix[1]} make ${c}. Find ${c}.` : `That's ${k}. Can you find ${c}?`);
           ok = true; ctx.good(); ctx.next([]); sfx.pop(); burst(b, [A.COLOURS[c], '#fff']);
           b.classList.add('gone'); bands[i].classList.add('on'); { const r = b.getBoundingClientRect(), t = scene.querySelector('.arc').getBoundingClientRect(); emit(r.left + r.width / 2, r.top + r.height / 2, { n: 18, colours: [A.COLOURS[c], '#fff'], shape: ['drop', 'dot'], speed: 1.5, gravity: .05, size: 3.4 }); for (let q = 0; q < 9; q++) setTimeout(() => { const a = Math.PI * (1 - q / 8); emit(t.left + t.width / 2 + Math.cos(a) * t.width * .42, t.bottom - Math.sin(a) * t.height * .82, { n: 3, colours: [A.COLOURS[c], '#fff'], shape: 'star', speed: .4, size: 2.4, life: .7 }); }, q * 95); } sfx.grow(); animate(pal, 'hop'); ctx.step();
-          await ctx.say(mix ? `Yes! ${mix[0]} and ${mix[1]} make ${c}!` : `${c}! ${['Lovely!', 'Hooray!', 'You found it!'][i % 3]}`);
+          await ctx.say(row ? `Yes, ${c}! You found the pattern!` : mix ? `Yes! ${mix[0]} and ${mix[1]} make ${c}!` : `${c}! ${['Lovely!', 'Hooray!', 'You found it!'][i % 3]}`);
           await ctx.wait(150); done();
         });
         tray.append(b); if (k === c) ctx.next([b]);
       }
-      ctx.ask(mix ? `What do ${mix[0]} and ${mix[1]} make?` : `Pop the ${c} balloon!`);
+      ctx.ask(row ? `${row.join(', ')}. What comes next?` : mix ? `What do ${mix[0]} and ${mix[1]} make?` : `Pop the ${c} balloon!`);
     });
   }
   tray.innerHTML = ''; card.classList.add('hide'); burst(scene, Object.values(A.COLOURS), 24); sfx.gift();

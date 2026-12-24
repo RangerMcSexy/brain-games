@@ -5,7 +5,7 @@ import { sfx } from '../sound.js';
 import { emit, puffAt } from '../fx.js';
 
 export default async function garden(ctx) {
-  const { stage, level } = ctx, n = [3, 4, 5][level - 1], quiz = 2;
+  const { stage, level } = ctx, n = [4, 5, 5][level - 1], quiz = 2;
   const pool = level === 1 ? A.shapeNames.slice(0, 5) : A.shapeNames;
   const shapes = shuffle(pool).slice(0, n);
   ctx.pips(n + 2 + quiz);
@@ -87,15 +87,17 @@ export default async function garden(ctx) {
 
   // Find flowers by name: hearing the word and spotting the shape.
   stage.classList.add('solo');
-  for (const s of shuffle(shapes).slice(0, quiz)) {
+  const CLUE = { triangle: 'three corners', star: 'five points' }, clue = s => level > 1 && CLUE[s];
+  for (const s of shuffle(shapes).sort((a, b) => !!clue(b) - !!clue(a)).slice(0, quiz)) {
+    const want = clue(s) ? `flower with ${clue(s)}` : `${s} flower`;
     const fresh = holes.map(o => { const c = o.cloneNode(true); o.replaceWith(c); return c; }); holes.splice(0, n, ...fresh);
-    ctx.ask(`Can you find the ${s} flower?`); ctx.next(holes.filter(o => o.dataset.s === s));
-    await new Promise(r => { let ok = false; for (const o of holes) tap(o, () => { if (ok) return; if (o.dataset.s !== s) return ctx.miss(o, `That one is a ${o.dataset.s}. Find the ${s}.`); ok = true; ctx.good(); sfx.yes(); burst(o); animate(o, 'hop'); r(); }); });
-    ctx.next([]); ctx.step(); await ctx.say(`Yes! The ${s}!`);
+    ctx.ask(`Can you find the ${want}?`); ctx.next(holes.filter(o => o.dataset.s === s));
+    await new Promise(r => { let ok = false; for (const o of holes) tap(o, () => { if (ok) return; if (o.dataset.s !== s) return ctx.miss(o, `That one is a ${o.dataset.s}. Find the ${want}.`); ok = true; ctx.good(); sfx.yes(); burst(o); animate(o, 'hop'); r(); }); });
+    ctx.next([]); ctx.step(); await ctx.say(clue(s) ? `Yes! A ${s} has ${clue(s)}!` : `Yes! The ${s}!`);
   }
 
   // Visitors! Count each ladybird as it flies away.
-  const m = level + 2, bugs = [];
+  const m = [6, 8, 10][level - 1], bugs = [];
   for (let i = 0; i < m; i++) {
     const b = h(`<button class="bug" aria-label="ladybird" style="left:${2 + (i + .1 + Math.random() * .5) * 80 / m}%;top:${i % 2 ? 78 + Math.random() * 6 : 27 + Math.random() * 6}%;--r:${Math.random() * 50 - 25}deg">${A.art('ladybird')}</button>`);
     scene.append(b); bugs.push(b);

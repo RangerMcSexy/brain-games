@@ -9,8 +9,10 @@ import shop from './games/shop.js';
 import rainbow from './games/rainbow.js';
 import puddle from './games/puddle.js';
 import picnic from './games/picnic.js';
+import train from './games/train.js';
+import bees from './games/bees.js';
 
-const PLAY = { bake, garden, shop, rainbow, puddle, picnic };
+const PLAY = { bake, garden, shop, rainbow, puddle, picnic, train, bees };
 const app = document.getElementById('app');
 const never = new Promise(() => {});
 let session = null; // the game being played, if any
@@ -28,7 +30,7 @@ const show = (el) => { document.querySelectorAll('.floaty,.confetti,.overlay').f
 // Where the last touch landed, so effects can start from the finger.
 let touch = [innerWidth / 2, innerHeight / 2];
 for (const t of ['pointerdown', 'pointerup']) document.addEventListener(t, e => { touch = [e.clientX, e.clientY]; }, true);
-const TINT = { bake: '#cfe5ee', garden: '#c6e2c0', shop: '#f6c4d2', rainbow: '#cdbde8', puddle: '#bfd9ea', picnic: '#f3dca4' };
+const TINT = { bake: '#cfe5ee', garden: '#c6e2c0', shop: '#f6c4d2', rainbow: '#cdbde8', puddle: '#bfd9ea', picnic: '#f3dca4', train: '#f4b9b4', bees: '#f6dfa0' };
 const round = (icon, label, cls = '') => h(`<button class="round ${cls}" aria-label="${label}">${A.art(icon)}</button>`);
 function leave() { if (session) { session.alive = false; clearTimeout(session.idle); session = null; } hush(); }
 // The phone's back gesture returns to the meadow instead of closing the game.
@@ -101,7 +103,7 @@ function holdToOpen(b) {
 // ---------- playing ----------
 const CHEERS = ['Well done', 'Amazing', 'Brilliant', 'Hooray', 'Super work'];
 async function play(id) {
-  const el = h(`<main class="screen game g-${id}"><div class="backdrop">${{ bake: A.kitchen() + A.kitchen(), puddle: scenery('rainy'), rainbow: scenery('clear'), picnic: scenery('clear'), garden: scenery('clear'), shop: scenery('clear') }[id] || ''}</div><div class="stage"></div><div class="top"><div class="pips"></div></div></main>`);
+  const el = h(`<main class="screen game g-${id}"><div class="backdrop">${{ bake: A.kitchen() + A.kitchen(), puddle: scenery('rainy'), rainbow: scenery('clear'), picnic: scenery('clear'), garden: scenery('clear'), shop: scenery('clear'), train: scenery('clear'), bees: scenery('clear') }[id] || ''}</div><div class="stage"></div><div class="top"><div class="pips"></div></div></main>`);
   const back = round('home', 'Back to the meadow'), again = round('speak', 'Say it again');
   el.querySelector('.top').prepend(back); el.querySelector('.top').append(again);
   tap(back, () => { sfx.tap(); goHome(); });
@@ -205,7 +207,7 @@ function stickers() {
     tap(b, () => {
       if (on) { animate(b, 'hop'); sfx.yes(); burst(b); say(`${s.name}!`); return; }
       animate(b, 'wobble'); sfx.tap();
-      const left = s.need - state.games[s.game].rounds, where = { bake: 'at the Bakery', garden: 'in the Garden', shop: 'at the Shop', rainbow: 'at the Rainbow', puddle: 'in the Puddles', picnic: 'at the Picnic' }[s.game];
+      const left = s.need - state.games[s.game].rounds, where = { bake: 'at the Bakery', garden: 'in the Garden', shop: 'at the Shop', rainbow: 'at the Rainbow', puddle: 'in the Puddles', picnic: 'at the Picnic', train: 'on the Train', bees: 'with the Bees' }[s.game];
       say(`Play ${where} ${left === 1 ? 'one more time' : `${left} more times`} to win this sticker.`);
     });
     grid.append(b);

@@ -112,6 +112,24 @@ export function confetti() {
   })(t0);
 }
 
+// A number question: big numerals to press, with believable wrong answers close to the right one.
+export function press(ctx, tray, { answer, low = 1, high = 20, n = ctx.level === 1 ? 2 : 3, ask, wrong }) {
+  const near = shuffle([-2, -1, 1, 2].map(d => answer + d).filter(x => x >= low && x <= high));
+  tray.className = 'tray numbers'; tray.innerHTML = '<div class="keys"></div>';
+  return new Promise(done => {
+    let ok = false;
+    for (const v of [answer, ...near.slice(0, n - 1)].sort((a, b) => a - b)) {
+      const b = tap(h(`<button class="key num" aria-label="${v}">${v}</button>`), () => {
+        if (ok) return;
+        if (v !== answer) return ctx.miss(b, wrong(v));
+        ok = true; ctx.good(); ctx.next([]); sfx.yes(); b.classList.add('yes'); burst(b); done();
+      });
+      tray.firstChild.append(b); if (v === answer) ctx.next([b]);
+    }
+    ctx.ask(ask);
+  });
+}
+
 // "Which one shall we do?" Any answer is right.
 export function choose(ctx, question, options) {
   ctx.stage.classList.add('solo');
