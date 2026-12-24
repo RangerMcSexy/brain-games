@@ -1,19 +1,28 @@
-// Shop: serve animal customers the right number of things, press the number, count the coins.
+// Shop: choose a shop to run, serve animal customers the right number of things, press the number, put the coins in the till.
 import * as A from '../art.js';
-import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near } from '../ui.js';
+import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near, choose } from '../ui.js';
 import { sfx } from '../sound.js';
 
-const GOODS = { apple: ['apple', 'apples'], pear: ['pear', 'pears'], banana: ['banana', 'bananas'], tomato: ['tomato', 'tomatoes'], carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], egg: ['egg', 'eggs'], bread: ['slice of bread', 'slices of bread'], flower: ['flower', 'flowers'], strawberry: ['strawberry', 'strawberries'] };
-const WHO = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', duck: 'Duck' };
+const GOODS = { apple: ['apple', 'apples'], pear: ['pear', 'pears'], banana: ['banana', 'bananas'], tomato: ['tomato', 'tomatoes'], carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], egg: ['egg', 'eggs'], bread: ['slice of bread', 'slices of bread'], flower: ['flower', 'flowers'], strawberry: ['strawberry', 'strawberries'],
+  ball: ['ball', 'balls'], kite: ['kite', 'kites'], drum: ['drum', 'drums'], train: ['train', 'trains'], star: ['toy star', 'toy stars'], teapot: ['teapot', 'teapots'],
+  cupcake: ['cupcake', 'cupcakes'], cake: ['cake', 'cakes'], cup: ['hot chocolate', 'hot chocolates'], pizza: ['pizza', 'pizzas'], cheese: ['piece of cheese', 'pieces of cheese'], milk: ['carton of milk', 'cartons of milk'] };
+const SHOPS = {
+  food: { name: 'the fruit and veg shop', art: 'apple', stock: ['apple', 'pear', 'banana', 'tomato', 'carrot', 'strawberry'] },
+  toys: { name: 'the toy shop', art: 'train', stock: ['ball', 'kite', 'drum', 'train', 'star', 'teapot'] },
+  cafe: { name: 'the café', art: 'cupcake', stock: ['cupcake', 'cake', 'cup', 'cookie', 'pizza', 'bread'] },
+};
+const WHO = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', duck: 'Duck', owl: 'Owl', frog: 'Frog' };
 
 export default async function shop(ctx) {
   const { stage, level } = ctx, customers = shuffle(Object.keys(WHO)).slice(0, 3);
   ctx.pips(6);
-  stage.innerHTML = '<div class="scene store"><div class="awning"></div><div class="buyer"></div><div class="wish card"></div><div class="counter"><div class="goods"></div></div></div><div class="tray shelf"></div>';
+  const type = await choose(ctx, 'Which shop shall we open today?', shuffle(Object.keys(SHOPS)).map(id => ({ id, name: SHOPS[id].name, art: `<span class="shopfront ${id}">${A.art(SHOPS[id].art)}</span>` }))), stock = SHOPS[type].stock;
+  stage.innerHTML = `<div class="scene store ${type}"><div class="awning"></div><div class="wall">${stock.slice(0, 5).map(k => A.art(k)).join('')}</div><div class="buyer"></div><div class="wish card"></div><div class="counter"><div class="goods"></div></div></div><div class="tray shelf"></div>`;
   const [scene, tray] = stage.children, q = s => scene.querySelector(s), buyer = q('.buyer'), wish = q('.wish'), goods = q('.goods'), counter = q('.counter');
+  tap(buyer, () => { animate(buyer, 'hop'); sfx.giggle(); });
   let before = 0;
   for (const who of customers) {
-    const kinds = shuffle(Object.keys(GOODS)), wanted = [];
+    const kinds = shuffle(stock), wanted = [];
     if (level < 3) { let n; do n = rand(1, level === 1 ? 3 : 5); while (n === before); before = n; wanted.push({ k: kinds[0], n }); }
     else { wanted.push({ k: kinds[0], n: rand(1, 3) }, { k: kinds[1], n: rand(1, 3) }); }
     const total = wanted.reduce((t, w) => t + w.n, 0), noun = w => `${w.n} ${GOODS[w.k][w.n > 1 ? 1 : 0]}`;
@@ -64,9 +73,23 @@ export default async function shop(ctx) {
       ctx.ask(level < 3 ? `How many ${GOODS[wanted[0].k][1]}? Press the number.` : 'How many things altogether? Press the number.');
     });
     sfx.till(); await ctx.say(`Yes, ${total}! That's ${total} ${total > 1 ? 'coins' : 'coin'}.`);
-    const till = tray.querySelector('.till'), purse = h(`<span class="purse">${A.art('coin')}</span>`); scene.append(purse);
-    for (let i = 1; i <= total; i++) { fly(purse, till, { size: 26, ms: 420 }); ctx.say(String(i)); await ctx.wait(430); sfx.count(i); animate(till, 'squash'); await ctx.wait(270); }
-    purse.remove(); ctx.step(); wish.classList.remove('hide'); wish.innerHTML = A.art('heart'); wish.classList.add('thanks'); animate(wish, 'enter');
+    // She takes the money: one coin at a time into the till.
+    const till = tray.querySelector('.till'); row.className = 'keys coins'; row.innerHTML = '';
+    const coins = Array.from({ length: total }, () => h(`<button class="coin" aria-label="coin">${A.art('coin')}</button>`)); row.append(...coins);
+    ctx.ask('Put the coins in the till!'); ctx.next([coins[0]]);
+    await new Promise(r => {
+      let paid = 0;
+      for (const c of coins) {
+        const pay = async dropped => {
+          if (c.classList.contains('gone')) return;
+          const i = ++paid; ctx.good(); ctx.say(String(i)); const f = dropped ? null : fly(c, till, { size: 26, ms: 380 }); c.classList.add('gone');
+          ctx.next(coins.filter(x => !x.classList.contains('gone')).slice(0, 1)); await f; if (!ctx.alive) return;
+          sfx.count(i); animate(till, 'squash'); if (i === total) r();
+        };
+        carry(c, { onTap: () => pay(), onDrop: p => { if (!near(p, till, 1.4)) return false; pay(true); return true; } });
+      }
+    });
+    sfx.till(); ctx.step(); wish.classList.remove('hide'); wish.innerHTML = A.art('heart'); wish.classList.add('thanks'); animate(wish, 'enter');
     goods.querySelectorAll('.bought').forEach(g => { fly(g, buyer, { ms: 500, size: 12 }); g.style.visibility = 'hidden'; });
     animate(buyer, 'hop');
     await ctx.say(`Thank you! Bye bye, ${WHO[who]}!`);

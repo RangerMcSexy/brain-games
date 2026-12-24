@@ -19,9 +19,12 @@ export const STICKERS = [
   ...row('puddle', [['sock', 'First Splash'], ['boots', 'Puddle Jumper'], ['duck', 'Super Splasher']]),
   ...row('picnic', [['cookie', 'First Picnic'], ['teapot', 'Tea Party'], ['bear', 'Super Memory']]),
 ];
+// After three rounds an animal friend moves in at that place.
+export const FRIENDS = { bake: ['bear', 'Bear'], garden: ['bunny', 'Bunny'], shop: ['cat', 'Cat'], rainbow: ['owl', 'Owl'], puddle: ['frog', 'Frog'], picnic: ['fox', 'Fox'] };
+export const FRIEND_AT = 3;
 export const STARS_PER_GIFT = 3;
 
-const fresh = () => ({ name: '', stars: 0, voice: true, sound: true, worn: {}, games: Object.fromEntries(GAMES.map(g => [g.id, { level: 1, rounds: 0, streak: 0 }])) });
+const fresh = () => ({ name: '', stars: 0, voice: true, sound: true, music: true, worn: {}, games: Object.fromEntries(GAMES.map(g => [g.id, { level: 1, rounds: 0, streak: 0 }])) });
 export let state = fresh();
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
@@ -31,7 +34,7 @@ try {
   }
 } catch { /* private browsing: play without saving */ }
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ditto */ } };
-export const reset = () => { const { name, voice, sound } = state; state = { ...fresh(), name, voice, sound }; save(); };
+export const reset = () => { const { name, voice, sound, music } = state; state = { ...fresh(), name, voice, sound, music }; save(); };
 
 export const giftsOpened = () => Math.min(WARDROBE.length, Math.floor(state.stars / STARS_PER_GIFT));
 export const owned = () => WARDROBE.slice(0, giftsOpened());
@@ -47,6 +50,7 @@ export function finishRound(id, misses) {
   save();
   return {
     sticker: STICKERS.find(s => s.game === id && s.need === g.rounds),
+    friend: g.rounds === FRIEND_AT ? FRIENDS[id] : null,
     gift: giftsOpened() > giftsBefore ? WARDROBE[giftsOpened() - 1] : null,
   };
 }

@@ -1,23 +1,32 @@
-// Bakery: count ingredients into the bowl, stir, bake, then decorate freely.
+// Bakery: choose a bake, count ingredients into the bowl, stir, bake, decorate, then share it with a friend.
 import * as A from '../art.js';
-import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near } from '../ui.js';
+import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near, choose } from '../ui.js';
 import { sfx } from '../sound.js';
 
 const FOOD = {
   egg: ['egg', 'eggs'], strawberry: ['strawberry', 'strawberries'], banana: ['banana', 'bananas'], apple: ['apple', 'apples'],
-  carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], butter: ['pat of butter', 'pats of butter'], milk: ['carton of milk', 'cartons of milk'], flour: ['bag of flour', 'bags of flour'],
+  carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], tomato: ['tomato', 'tomatoes'], mushroom: ['mushroom', 'mushrooms'], cheese: ['piece of cheese', 'pieces of cheese'], butter: ['pat of butter', 'pats of butter'], milk: ['carton of milk', 'cartons of milk'], flour: ['bag of flour', 'bags of flour'],
 };
-const MIX = { egg: '#ffdf8a', strawberry: '#ff9dbb', banana: '#ffe79a', apple: '#ffcf9e', carrot: '#ffb469', cookie: '#d9a066', butter: '#ffe27a', milk: '#fff3dc', flour: '#fff6e3' };
-const ICING = [['#ff8fb1', 'pink'], ['#8fd6f0', 'blue'], ['#ffdc5e', 'yellow'], ['#b79ced', 'purple']];
+const MIX = { egg: '#efdcac', strawberry: '#f2b6c7', banana: '#efe1b5', apple: '#f0d3b6', carrot: '#f1c499', cookie: '#dab896', tomato: '#f3b5a1', mushroom: '#e8dacc', cheese: '#efdd9d', butter: '#efdea4', milk: '#fdf3e0', flour: '#fef6e6' };
+const ICING = [['#f3aec1', 'pink icing'], ['#afd7e7', 'blue icing'], ['#efdb97', 'yellow icing'], ['#c4b5e6', 'purple icing']];
+const SWEET = ['strawberry', 'star', 'heart', 'flower'];
+const BAKES = {
+  cupcake: { one: 'cupcake', name: 'cupcakes', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'banana'], draw: A.plainCupcake, blank: '#fdf0de', paints: ICING, tops: SWEET, spots: [[50, 12], [31, 27], [69, 27], [22, 46], [78, 46], [50, 26], [38, 55], [62, 55]] },
+  pizza: { one: 'pizza', name: 'pizza', food: ['flour', 'tomato', 'cheese', 'mushroom', 'milk'], draw: A.plainPizza, blank: '#efe2c5', paints: [['#e99080', 'tomato sauce'], ['#efdb9d', 'melted cheese'], ['#b4d49a', 'green pesto'], ['#fdf3e0', 'creamy sauce']], tops: ['tomato', 'mushroom', 'cheese', 'carrot'], spots: [[50, 24], [28, 35], [72, 35], [26, 60], [74, 60], [50, 72], [37, 70], [63, 70]] },
+  cake: { one: 'birthday cake', name: 'a birthday cake', food: ['egg', 'butter', 'milk', 'flour', 'strawberry', 'carrot'], draw: A.plainCake, blank: '#fdf0de', paints: ICING, tops: SWEET, spots: [[34, 60], [66, 60], [18, 62], [82, 62], [50, 64], [30, 82], [70, 82], [50, 84]], candles: true },
+};
+const EATERS = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', frog: 'Frog', owl: 'Owl' };
 
 export default async function bake(ctx) {
   const { stage, level } = ctx;
   const steps = level, max = [3, 4, 5][level - 1];
-  const recipe = shuffle(Object.keys(FOOD)).slice(0, steps + 1).map((k, i) => {
-    const single = ['butter', 'milk', 'flour'].includes(k);
+  const what = await choose(ctx, 'What shall we bake today?', shuffle(Object.keys(BAKES)).map(id => ({ id, name: BAKES[id].name, art: A.art(id) })));
+  const bakeIt = BAKES[what];
+  const recipe = shuffle(bakeIt.food).slice(0, steps + 1).map((k, i) => {
+    const single = ['butter', 'milk', 'flour', 'cheese'].includes(k);
     return { k, n: single ? rand(1, 2) : rand(i ? 1 : 2, max) };
   });
-  ctx.pips(recipe.length + 3);
+  ctx.pips(recipe.length + 4);
   stage.innerHTML = '<div class="scene kitchen"><div class="card count"></div><div class="bowl"><div class="layer"></div><div class="layer mix"></div><div class="layer peek"></div><div class="layer front"></div></div></div><div class="tray shelf"></div>';
   const [scene, tray] = stage.children, card = scene.querySelector('.count'), bowl = scene.querySelector('.bowl'), mix = scene.querySelector('.mix'), peek = scene.querySelector('.peek');
   bowl.children[0].innerHTML = A.bowlBack(); bowl.children[3].innerHTML = A.bowlFront();
@@ -59,7 +68,7 @@ export default async function bake(ctx) {
 
   // Stir
   card.classList.add('hide'); tray.innerHTML = ''; stage.classList.add('solo');
-  mix.innerHTML = A.batter('#ffc1d4');
+  mix.innerHTML = A.batter('#f0cad5');
   const spoon = h(`<div class="spoon">${A.spoon()}</div>`), ring = h('<div class="ring"><i></i></div>');
   bowl.insertBefore(spoon, bowl.children[3]); scene.append(ring);
   ctx.ask('Now stir it all up! Round and round.'); ctx.next([bowl]);
@@ -88,33 +97,33 @@ export default async function bake(ctx) {
   await ctx.say('Lovely and smooth!');
 
   // Bake
-  scene.innerHTML = `<button class="oven" aria-label="oven">${A.oven()}<b class="num"></b></button>`;
+  scene.innerHTML = `<button class="oven" aria-label="oven">${A.oven(what)}<b class="num"></b></button>`;
   const oven = scene.firstChild, num = oven.lastChild;
-  animate(oven, 'enter'); ctx.ask('Tap the oven to bake the cakes.'); ctx.next([oven]);
+  animate(oven, 'enter'); ctx.ask(`Tap the oven to bake the ${bakeIt.one}${what === 'cupcake' ? 's' : ''}.`); ctx.next([oven]);
   await new Promise(r => tap(oven, r));
   ctx.next([]); ctx.good(); oven.classList.add('hot'); sfx.pop();
   for (const [n, w] of [[3, 'Three'], [2, 'Two'], [1, 'One']]) { num.textContent = n; animate(num, 'pop'); sfx.count(n); ctx.say(w); await ctx.wait(1000); }
   num.textContent = ''; sfx.ding(); ctx.step(); animate(oven, 'squash');
-  await ctx.say('Ding! The cakes are ready.');
+  await ctx.say(`Ding! ${what === 'cupcake' ? 'The cupcakes are' : `The ${bakeIt.one} is`} ready.`);
 
   // Decorate
   stage.classList.remove('solo');
   scene.innerHTML = '<div class="cake"><div class="base"></div></div>';
   const cake = scene.firstChild, baseEl = cake.firstChild;
-  const paint = c => { baseEl.innerHTML = A.plainCupcake(c); };
-  paint('#fff0da'); animate(cake, 'enter');
+  const paint = c => { baseEl.innerHTML = bakeIt.draw(c); };
+  paint(bakeIt.blank); animate(cake, 'enter');
   const ready = h(`<button class="round go" aria-label="finished">${A.art('tick')}</button>`);
-  const SPOTS = [[50, 12], [31, 27], [69, 27], [22, 46], [78, 46], [50, 26], [38, 55], [62, 55]];
-  let used = 0;
+  const SPOTS = bakeIt.spots;
+  let used = 0, served = false;
   const topping = (k, at) => {
-    if (cake.querySelectorAll(".topping").length > 15) return;
+    if (served || cake.querySelectorAll('.topping').length > 15) return;
     const [x, y] = at || SPOTS[used++ % SPOTS.length];
     const t = h(`<span class="topping" style="left:${x}%;top:${y}%">${A.art(k)}</span>`); cake.append(t); animate(t, 'pop'); sfx.pop(); ctx.good(); show();
   };
   const show = () => { if (!ready.isConnected) { stage.append(ready); animate(ready, 'enter'); } };
   tray.classList.add('decor');
-  for (const [c, name] of ICING) tray.append(tap(h(`<button class="item icing" aria-label="${name} icing" style="--c:${c}"><i></i></button>`), () => { paint(c); animate(cake, 'squash'); sfx.pop(); ctx.good(); ctx.say(name); show(); }));
-  for (const k of ['strawberry', 'star', 'heart', 'flower']) {
+  for (const [c, name] of bakeIt.paints) tray.append(tap(h(`<button class="item icing" aria-label="${name}" style="--c:${c}"><i></i></button>`), () => { if (served) return; paint(c); animate(cake, 'squash'); sfx.pop(); ctx.good(); ctx.say(name); show(); }));
+  for (const k of bakeIt.tops) {
     const b = h(`<button class="item" aria-label="${k}">${A.art(k)}</button>`);
     carry(b, { onTap: () => topping(k), onDrop: p => {
       const r = cake.getBoundingClientRect(), x = (p.x - r.left) / r.width * 100, y = (p.y - r.top) / r.height * 100;
@@ -123,8 +132,44 @@ export default async function bake(ctx) {
     } });
     tray.append(b);
   }
-  ctx.ask('Decorate your cake any way you like! Press the tick when it is finished.');
+  ctx.ask(`Decorate your ${bakeIt.one} any way you like! Press the tick when it is finished.`);
   await new Promise(r => tap(ready, r));
-  ready.remove(); ctx.step(); burst(cake, undefined, 16);
-  await ctx.say('Yum! What a beautiful cake.');
+  served = true; ready.remove(); ctx.step(); burst(cake, undefined, 16);
+  await ctx.say(`Wow! What a beautiful ${bakeIt.one}.`);
+  tray.innerHTML = ''; tray.classList.remove('decor'); stage.classList.add('solo');
+
+  // Birthday cakes need candles: count them as they go out.
+  if (bakeIt.candles) {
+    const n = level + 2;
+    const candles = Array.from({ length: n }, (_, i) => { const c = h(`<button class="candle" aria-label="candle" style="left:${50 + (i - (n - 1) / 2) * 13}%">${A.candle(ICING[i % 4][0])}</button>`); cake.append(c); animate(c, 'enter'); return c; });
+    ctx.ask(`Happy birthday! Tap the candles to blow them out.`); ctx.next([candles[0]]);
+    await new Promise(r => {
+      let out = 0;
+      for (const c of candles) tap(c, () => {
+        if (c.classList.contains('out')) return;
+        c.classList.add('out'); ctx.good(); sfx.puff(); const p = h(`<span class="puff">${A.art('puff')}</span>`); c.append(p); setTimeout(() => p.remove(), 700);
+        ctx.say(String(++out)); ctx.next(candles.filter(x => !x.classList.contains('out')).slice(0, 1)); if (out === n) r();
+      });
+    });
+    await ctx.wait(500); burst(cake, undefined, 18); sfx.tada(); await ctx.say(`${n} candles! Hooray!`);
+    candles.forEach(c => c.remove());
+  }
+
+  // Share it: three big bites.
+  const who = pick(Object.keys(EATERS)), eater = h(`<div class="eater">${A.art(who)}</div>`);
+  scene.classList.add('sharing'); scene.append(eater); animate(eater, 'enter'); sfx.giggle();
+  cake.setAttribute('role', 'button'); cake.tabIndex = 0; cake.setAttribute('aria-label', `feed ${EATERS[who]}`);
+  ctx.ask(`${EATERS[who]} is hungry! Tap the ${bakeIt.one} to share it.`); ctx.next([cake]);
+  await new Promise(r => {
+    let bites = 0, last = 0;
+    const bite = () => {
+      if (bites > 2 || performance.now() - last < 350) return;
+      last = performance.now(); cake.classList.replace(`bite${bites}`, `bite${bites + 1}`) || cake.classList.add('bite1'); bites++;
+      ctx.good(); sfx.crunch(); animate(eater, 'chomp'); burst(eater, ['#efd9b7', '#dbb28a', '#f2b6c7'], 8);
+      if (bites === 3) { ctx.next([]); r(); } else ctx.say(pick(['Yum!', 'Munch munch!', 'Mmm!', 'Nom nom!']));
+    };
+    tap(cake, bite); tap(eater, bite);
+  });
+  ctx.step(); await ctx.wait(350); animate(eater, 'hop'); sfx.giggle();
+  await ctx.say(`Delicious! Thank you, says ${EATERS[who]}.`);
 }

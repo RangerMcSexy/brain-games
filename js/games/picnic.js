@@ -1,12 +1,14 @@
-// Picnic: a gentle memory game. Lift the lids and find two the same.
+// Picnic: a gentle memory game. Lift the lids to find pairs, then hand the food out to the guests.
 import * as A from '../art.js';
-import { h, tap, burst, animate, shuffle } from '../ui.js';
-import { sfx } from '../sound.js';
+import { h, tap, carry, fly, near, burst, animate, shuffle, pick } from '../ui.js';
+import { sfx, canSpeak } from '../sound.js';
 
 const FOOD = ['apple', 'banana', 'strawberry', 'carrot', 'pear', 'cookie', 'cheese', 'cupcake', 'milk', 'bread', 'cake', 'egg'];
+const GUESTS = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', duck: 'Duck', owl: 'Owl', frog: 'Frog' };
+const NAME = { apple: 'an apple', banana: 'a banana', strawberry: 'a strawberry', carrot: 'a carrot', pear: 'a pear', cookie: 'a cookie', cheese: 'some cheese', cupcake: 'a cupcake', milk: 'some milk', bread: 'some bread', cake: 'some cake', egg: 'an egg' };
 export default async function picnic(ctx) {
   const { stage, level } = ctx, pairs = [3, 4, 6][level - 1];
-  ctx.pips(pairs);
+  ctx.pips(pairs + 3);
   stage.classList.add('solo');
   stage.innerHTML = `<div class="scene rug p${pairs}"></div>`;
   const rug = stage.firstChild, foods = shuffle(FOOD).slice(0, pairs);
@@ -37,4 +39,38 @@ export default async function picnic(ctx) {
   for (const c of cards) { lift(c, false); sfx.swish(); await ctx.wait(60); }
   busy = false; ctx.ask('Find two the same. Lift a lid!');
   await finished;
+  ctx.next([]);
+
+  // The guests arrive, and each one asks for something she found.
+  const guests = shuffle(Object.keys(GUESTS)).slice(0, 3), offer = foods.slice(0, 4), wants = shuffle(offer).slice(0, 3);
+  stage.classList.remove('solo');
+  stage.innerHTML = `<div class="scene guests"><div class="wish card"></div><div class="party-row">${guests.map(g => `<div class="guest">${A.art(g)}</div>`).join('')}</div></div><div class="tray shelf"></div>`;
+  const [room, tray] = stage.children, wish = room.querySelector('.wish'), faces = [...room.querySelectorAll('.guest')];
+  faces.forEach(f => tap(f, () => { animate(f, 'hop'); sfx.giggle(); }));
+  sfx.giggle(); await ctx.say('Hooray, here come our friends for the picnic!');
+  for (const [i, g] of guests.entries()) {
+    const want = wants[i], me = faces[i], some = NAME[want], show = () => { wish.innerHTML = A.art(want); wish.classList.remove('hide'); };
+    faces.forEach(f => f.classList.toggle('asking', f === me)); wish.style.setProperty('--at', i);
+    if (level === 1 || !canSpeak()) show(); else { wish.innerHTML = '<b class="num">?</b>'; }
+    animate(wish, 'enter'); tray.innerHTML = '';
+    await new Promise(r => {
+      let ok = false;
+      for (const f of shuffle(offer)) {
+        const b = h(`<button class="item" aria-label="${f}">${A.art(f)}</button>`);
+        const give = async dropped => {
+          if (ok) return;
+          if (f !== want) { show(); return ctx.miss(b, `That's ${NAME[f]}. ${GUESTS[g]} wants ${some}.`); }
+          ok = true; ctx.good(); ctx.next([]); if (!dropped) await fly(b, me, { size: 30 }); b.classList.add('gone'); if (!ctx.alive) return;
+          sfx.crunch(); animate(me, 'chomp'); burst(me, ['#efd9b7', '#f2b6c7', '#efdea4'], 9); r();
+        };
+        carry(b, { onTap: () => give(), onDrop: p => { if (!near(p, me, 1.3)) return false; give(true); return f === want; } });
+        tray.append(b); if (f === want) ctx.next([b]);
+      }
+      ctx.ask(`${GUESTS[g]} would like ${some}, please.`);
+    });
+    ctx.step(); wish.innerHTML = A.art('heart');
+    await ctx.say(`${pick(['Yum yum!', 'Delicious!', 'Munch munch!'])} Thank you, says ${GUESTS[g]}.`);
+  }
+  faces.forEach(f => { f.classList.remove('asking'); animate(f, 'hop'); }); wish.classList.add('hide'); sfx.giggle();
+  await ctx.say('What a lovely picnic!');
 }

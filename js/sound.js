@@ -18,6 +18,41 @@ function pickVoice() {
 if (synth) { pickVoice(); synth.addEventListener?.('voiceschanged', pickVoice); }
 export const canSpeak = () => !!(synth && voice && state.voice);
 
+// ---------- a soft music box, made up as it goes along ----------
+let box, clock, bar = 0, nextBar = 0, tune = [];
+const CHORDS = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]];
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+const hush1 = v => { if (box) box.gain.setTargetAtTime(v, ac.currentTime, .25); };
+function note(f, at, d, vol) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0005, at + d);
+  o.connect(g).connect(box); o.start(at); o.stop(at + d + .05);
+}
+function compose() { // one bar of melody: a gentle wander over five safe notes
+  let i = 1 + Math.floor(Math.random() * 4);
+  return Array.from({ length: 4 }, (_, b) => { i = Math.max(0, Math.min(5, i + Math.floor(Math.random() * 3) - 1)); return b && Math.random() < .3 ? null : NOTES[i]; });
+}
+function tick() {
+  if (!ac || ac.state !== 'running') return;
+  if (nextBar < ac.currentTime) nextBar = ac.currentTime + .1;
+  while (nextBar < ac.currentTime + 1.2) {
+    const beat = .62, chord = CHORDS[bar % 4], phrase = bar % 32;
+    if (phrase === 0) tune = [compose(), compose(), compose(), compose()];
+    if (phrase === 16) { const keep = tune; tune = [compose(), keep[1], compose(), keep[3]]; }
+    for (let b = 0; b < 4; b++) note(chord[[0, 1, 2, 1][b]], nextBar + b * beat, 1.3, .1);
+    if (phrase % 16 < 12) tune[bar % 4].forEach((f, b) => f && note(f, nextBar + b * beat, 1.1, .085));
+    nextBar += beat * 4; bar++;
+  }
+}
+export function music(on) {
+  clearInterval(clock); clock = null;
+  if (!ac) return;
+  if (!box) { box = ac.createGain(); box.gain.value = 0; box.connect(ac.destination); }
+  if (!on || !state.music) { hush1(0); return; }
+  hush1(.5); tick(); clock = setInterval(tick, 400);
+}
+
 export function hush() { current?.(); current = null; try { synth?.cancel(); } catch { /* fine */ } }
 
 // Speak, replacing anything still being said. Resolves when finished or replaced.
@@ -25,8 +60,9 @@ export function say(text) {
   hush();
   return new Promise(resolve => {
     let timer, over = false;
-    const done = () => { if (over) return; over = true; clearTimeout(timer); if (current === done) current = null; resolve(); };
+    const done = () => { if (over) return; over = true; clearTimeout(timer); if (current === done) { current = null; if (clock) hush1(.5); } resolve(); };
     current = done;
+    if (clock) hush1(.18); // the music dips while someone is talking
     if (!canSpeak()) { timer = setTimeout(done, Math.min(1600, 350 + text.length * 25)); return; }
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice; u.lang = voice.lang; u.rate = .88; u.pitch = 1.12;
@@ -69,5 +105,9 @@ export const sfx = {
   till: () => { noise(0, .06, 3000, 2500, .15); bell(1568, .06, .14); bell(2093, .14, .14); },
   grow: () => [0, 2, 4, 5].forEach((n, i) => tone(SCALE[n], i * .07, .22, { type: 'triangle', vol: .1 })),
   tada: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, i * .11)); [523.25, 659.25, 783.99, 1046.5].forEach(f => bell(f, .52, .09)); },
+  crunch: () => [0, .09, .2].forEach(t => noise(t, .07, 1500, 700, .3)),
+  puff: () => noise(0, .22, 900, 300, .16),
+  giggle: () => [0, .1, .2, .32].forEach((t, i) => tone([620, 760, 680, 900][i], t, .09, { to: [760, 900, 820, 1100][i], vol: .1 })),
+  gallop: () => [0, .12, .24, .5, .62, .74].forEach(t => tone(190, t, .06, { type: 'triangle', to: 120, vol: .16 })),
   gift: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach((n, i) => bell(SCALE[n], i * .06, .08)),
 };
