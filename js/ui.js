@@ -121,3 +121,24 @@ export function confetti() {
     if (t - t0 < 4200) requestAnimationFrame(frame); else cv.remove();
   })(t0);
 }
+
+// "Which one shall we do?" Any answer is right.
+export function choose(ctx, question, options) {
+  ctx.stage.classList.add('solo');
+  ctx.stage.innerHTML = '<div class="scene picks"></div>';
+  const scene = ctx.stage.firstChild;
+  ctx.ask(question);
+  return new Promise(done => {
+    let chosen = false;
+    options.forEach(({ id, art, name }, i) => {
+      const b = h(`<button class="choice" aria-label="${name}" style="--i:${i}">${art}</button>`);
+      tap(b, async () => {
+        if (chosen) return;
+        chosen = true; ctx.good(); ctx.next([]); sfx.yes(); burst(b); scene.classList.add('picked'); b.classList.add('mine');
+        await ctx.say(`${name[0].toUpperCase() + name.slice(1)}!`);
+        ctx.stage.classList.remove('solo'); done(id);
+      });
+      scene.append(b); if (!i) ctx.next([b]);
+    });
+  });
+}

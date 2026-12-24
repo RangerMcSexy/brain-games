@@ -1,5 +1,5 @@
 // Keeps the games playable offline. Online visits always get the newest files.
-const CACHE = 'meadow-1';
+const CACHE = 'meadow-2';
 const FILES = ['./', 'index.html', 'css/style.css', 'fonts/sniglet.woff2', 'fonts/quicksand.woff2', 'manifest.webmanifest', 'icons/icon-192.png',
   ...['main', 'art', 'state', 'sound', 'ui', 'games/bake', 'games/garden', 'games/shop', 'games/rainbow', 'games/puddle', 'games/picnic'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const r = await fetch(e.request);
+      const r = await fetch(e.request, { cache: 'no-cache' });
       if (r.ok) e.waitUntil(cache.put(e.request, r.clone()));
       return r;
     } catch { return (await cache.match(e.request, { ignoreSearch: true })) || Response.error(); }

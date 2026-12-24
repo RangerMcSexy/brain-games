@@ -1,6 +1,6 @@
 import * as A from './art.js';
-import { state, save, reset, GAMES, STICKERS, STARS_PER_GIFT, owned, hasSticker, finishRound } from './state.js';
-import { unlock, say, hush, sfx, canSpeak } from './sound.js';
+import { state, save, reset, GAMES, STICKERS, STARS_PER_GIFT, FRIENDS, FRIEND_AT, owned, hasSticker, finishRound } from './state.js';
+import { unlock, say, hush, sfx, canSpeak, music } from './sound.js';
 import { h, tap, fly, animate, burst, confetti, pick } from './ui.js';
 import bake from './games/bake.js';
 import garden from './games/garden.js';
@@ -20,7 +20,7 @@ document.addEventListener('pointerdown', unlock, true);
 document.addEventListener('pointerup', unlock, true);
 for (const t of ['contextmenu', 'gesturestart', 'dblclick', 'dragstart']) document.addEventListener(t, e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else awake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); music(false); } else if (started) { awake(); music(true); } });
 async function awake() { try { await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
 
 const show = (el) => { document.querySelectorAll('.floaty,.confetti,.overlay').forEach(x => x.remove()); app.replaceChildren(el); };
@@ -32,12 +32,13 @@ function goHome() { if (history.state?.inside) history.back(); else { leave(); h
 addEventListener('popstate', () => { if (started) { leave(); home(); } });
 
 // ---------- start ----------
-const scenery = () => `<div class="land"><svg class="cloud c1" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="cloud c2" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="hills" viewBox="0 0 400 400" preserveAspectRatio="none"><path d="M0 60Q90 0 200 50T400 30V400H0Z" fill="#a5dba0"/><path d="M0 100Q120 50 240 100T400 80V400H0Z" fill="#8ccf85"/><path d="M0 230Q140 180 260 225T400 200V400H0Z" fill="#7cc476"/></svg></div>`;
+let dark = (t => t >= 19 || t < 6)(new Date().getHours()); // evenings start with the moon out
+const scenery = () => `<div class="land ${dark ? 'night' : ''}"><div class="stars">${Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 97}%;top:${(i * 23 + 3) % 34}%;animation-delay:${-i * .4}s"></i>`).join('')}</div><svg class="cloud c1" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="cloud c2" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="hills" viewBox="0 0 400 400" preserveAspectRatio="none"><path class="h1" d="M0 60Q90 0 200 50T400 30V400H0Z"/><path class="h2" d="M0 100Q120 50 240 100T400 80V400H0Z"/><path class="h3" d="M0 230Q140 180 260 225T400 200V400H0Z"/></svg></div>`;
 
 function start() {
   const el = h(`<main class="screen start">${scenery()}<h1>Marzipan's<br>Meadow</h1><div class="hero">${A.unicorn(state.worn)}</div></main>`);
   const go = round('play', 'Play', 'huge'); el.append(go);
-  const begin = () => { if (started) return; started = true; unlock(); sfx.tada(); awake(); home(true); };
+  const begin = () => { if (started) return; started = true; unlock(); sfx.tada(); awake(); music(true); home(true); };
   tap(go, begin); tap(el.querySelector('.hero'), begin);
   show(el);
 }
@@ -54,6 +55,17 @@ function home(first) {
     const x = (i * 61.8 + 7) % 96 + 1, y = (i * 38.2 + 11) % 66 + 31;
     blooms.append(h(`<i style="left:${x}%;top:${y}%;--c:${['#ff8fb1', '#fff', '#ffc53d', '#b79ced', '#ff7a5c'][i % 5]}"></i>`));
   }
+  // Things to poke: the sun swaps with the moon, and clouds rain on the flowers.
+  const sky = h('<button class="sky-ball" aria-label="Sun and moon"></button>'), land = el.querySelector('.land');
+  const face = () => { sky.innerHTML = A.art(dark ? 'moon' : 'sun'); land.classList.toggle('night', dark); }; face(); el.append(sky);
+  tap(sky, () => { dark = !dark; face(); animate(sky, 'pop'); sfx.gift(); say(dark ? 'Night night, sun!' : 'Good morning, sun!'); });
+  for (const c of el.querySelectorAll('.cloud')) tap(c, () => {
+    if (c.classList.contains('raining')) return;
+    c.classList.add('raining'); sfx.water(); const r = c.getBoundingClientRect();
+    const rain = h(`<div class="shower" style="left:${r.left}px;top:${r.bottom - 6}px;width:${r.width}px">${'<i></i>'.repeat(7)}</div>`); el.append(rain); blooms.classList.add('dancing');
+    setTimeout(() => { rain.remove(); c.classList.remove('raining'); blooms.classList.remove('dancing'); }, 1800);
+  });
+  if (state.stars) blooms.append(h(`<span class="flutter">${A.art('butterfly')}</span>`), h(`<span class="flutter two">${A.art('bee')}</span>`));
   const me = el.querySelector('.me'), row = el.querySelector('.row');
   tap(me, () => { sfx.pop(); open(dressUp); });
   const book = round('book', 'Sticker book', 'big'); tap(book, () => { sfx.pop(); open(stickers); });
@@ -62,7 +74,7 @@ function home(first) {
   tap(el.querySelector('.giftbar'), () => { animate(el.querySelector('.giftbar'), 'hop'); sfx.yes(); const left = STARS_PER_GIFT - state.stars % STARS_PER_GIFT; say(owned().length >= A.WARDROBE.length ? `You have ${state.stars} stars!` : `${left} more ${left > 1 ? 'stars' : 'star'} until your next present!`); });
   const nav = el.querySelector('nav');
   for (const [i, g] of GAMES.entries()) {
-    const b = h(`<button class="place" style="--i:${i}" aria-label="${g.name}">${A.place(g.id)}<span class="sign"><b>${g.name}</b></span><span class="won">${STICKERS.filter(s => s.game === g.id).map(s => `<i class="${hasSticker(s) ? 'on' : ''}">${A.pip()}</i>`).join('')}</span></button>`);
+    const b = h(`<button class="place" style="--i:${i}" aria-label="${g.name}">${state.games[g.id].rounds >= FRIEND_AT ? `<span class="friend">${A.art(FRIENDS[g.id][0])}</span>` : ''}${A.place(g.id)}<span class="sign"><b>${g.name}</b></span><span class="won">${STICKERS.filter(s => s.game === g.id).map(s => `<i class="${hasSticker(s) ? 'on' : ''}">${A.pip()}</i>`).join('')}</span></button>`);
     tap(b, () => { sfx.pop(); open(() => play(g.id)); });
     nav.append(b);
   }
@@ -136,6 +148,13 @@ async function celebrate(id, won) {
     prize.className = 'prize'; prize.style.visibility = ''; prize.innerHTML = badge(won.sticker, true); animate(prize, 'pop'); sfx.gift(); burst(prize);
     await say(`Wow, a new sticker! ${won.sticker.name}!`);
     await new Promise(r => setTimeout(r, 500));
+    if (!here()) return;
+  }
+  if (won.friend) {
+    const [f, name] = won.friend, where = GAMES.find(g => g.id === id).name;
+    prize.className = 'prize'; prize.style.visibility = ''; prize.innerHTML = A.art(f); animate(prize, 'pop'); sfx.giggle(); burst(prize);
+    await say(`${name} loves it here! ${name} is moving in at the ${where}.`);
+    await new Promise(r => setTimeout(r, 400));
     if (!here()) return;
   }
   if (won.gift) {
@@ -214,9 +233,9 @@ function grownUps() {
     <p class="voice"></p><button class="wipe">Start again from the beginning</button></div></main>`);
   const back = round('home', 'Back to the meadow'); tap(back, () => goHome()); el.querySelector('header').prepend(back);
   const name = el.querySelector('#name'); name.value = state.name; name.addEventListener('input', () => { state.name = name.value.trim(); save(); });
-  for (const [k, label] of [['voice', 'Spoken voice'], ['sound', 'Sound effects']]) {
+  for (const [k, label] of [['voice', 'Spoken voice'], ['sound', 'Sound effects'], ['music', 'Music']]) {
     const b = h(`<button class="switch" role="switch" aria-checked="${state[k]}">${label}<i></i></button>`);
-    b.addEventListener('click', () => { state[k] = !state[k]; b.setAttribute('aria-checked', state[k]); save(); if (k === 'voice') { hush(); say('Hello!'); } else sfx.yes(); });
+    b.addEventListener('click', () => { state[k] = !state[k]; b.setAttribute('aria-checked', state[k]); save(); if (k === 'voice') { hush(); say('Hello!'); } else if (k === 'music') music(true); else sfx.yes(); });
     el.querySelector('.switches').append(b);
   }
   for (const g of GAMES) {

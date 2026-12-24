@@ -1,13 +1,13 @@
-// Garden: match shape seeds to holes, water them, then find flowers by shape name.
+// Garden: match shape seeds to holes, water them, find flowers by name, then count the ladybirds.
 import * as A from '../art.js';
 import { h, tap, carry, fly, burst, animate, shuffle, near, centre } from '../ui.js';
 import { sfx } from '../sound.js';
 
 export default async function garden(ctx) {
-  const { stage, level } = ctx, n = [3, 4, 5][level - 1], quiz = [2, 2, 3][level - 1];
+  const { stage, level } = ctx, n = [3, 4, 5][level - 1], quiz = 2;
   const pool = level === 1 ? A.shapeNames.slice(0, 5) : A.shapeNames;
   const shapes = shuffle(pool).slice(0, n);
-  ctx.pips(n + 1 + quiz);
+  ctx.pips(n + 2 + quiz);
   stage.innerHTML = `<div class="scene soil n${n}"></div><div class="tray seeds"></div>`;
   const [scene, tray] = stage.children;
   const holes = shuffle(shapes).map(s => {
@@ -15,6 +15,15 @@ export default async function garden(ctx) {
   });
   const seeds = shuffle(shapes).map(s => h(`<button class="item seed" aria-label="${s} seed" data-s="${s}">${A.shape(s)}</button>`));
   tray.append(...seeds);
+
+  // A cheeky worm lives in the soil: tap anywhere bare to meet it.
+  let worms = 0;
+  scene.addEventListener('pointerdown', e => {
+    const r = scene.getBoundingClientRect();
+    if (e.target !== scene || e.clientY < r.top + r.height * .3 || worms > 2) return;
+    const w = h(`<div class="worm" style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px"><div>${A.art('worm')}</div></div>`);
+    worms++; scene.append(w); sfx.giggle(); setTimeout(() => { w.remove(); worms--; }, 1500);
+  });
 
   // Plant. Drag a seed to its hole, or tap a seed and then tap a hole.
   let left = n, chosen = null, planted;
@@ -78,4 +87,20 @@ export default async function garden(ctx) {
     await new Promise(r => { let ok = false; for (const o of holes) tap(o, () => { if (ok) return; if (o.dataset.s !== s) return ctx.miss(o, `That one is a ${o.dataset.s}. Find the ${s}.`); ok = true; ctx.good(); sfx.yes(); burst(o); animate(o, 'hop'); r(); }); });
     ctx.next([]); ctx.step(); await ctx.say(`Yes! The ${s}!`);
   }
+
+  // Visitors! Count each ladybird as it flies away.
+  const m = level + 2, bugs = [];
+  for (let i = 0; i < m; i++) {
+    const b = h(`<button class="bug" aria-label="ladybird" style="left:${2 + (i + .1 + Math.random() * .5) * 80 / m}%;top:${i % 2 ? 78 + Math.random() * 6 : 27 + Math.random() * 6}%;--r:${Math.random() * 50 - 25}deg">${A.art('ladybird')}</button>`);
+    scene.append(b); bugs.push(b);
+  }
+  sfx.gift(); ctx.ask('Ladybirds have come to visit! Tap them all and count.'); ctx.next([bugs[0]]);
+  await new Promise(r => {
+    let got = 0;
+    for (const b of bugs) tap(b, () => {
+      if (b.classList.contains('away')) return;
+      b.classList.add('away'); ctx.good(); sfx.count(++got); ctx.say(String(got)); ctx.next(bugs.filter(x => !x.classList.contains('away')).slice(0, 1)); if (got === m) r();
+    });
+  });
+  ctx.step(); await ctx.wait(700); await ctx.say(`${m} ladybirds! Bye bye!`);
 }
