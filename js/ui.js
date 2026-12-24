@@ -1,5 +1,7 @@
 // Small DOM and touch helpers tuned for little hands.
 import { sfx } from './sound.js';
+import { burst } from './fx.js';
+export { burst };
 
 export const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 export const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -89,18 +91,6 @@ export async function fly(from, to, { ms = 480, size, arc = .22, spin = 0, start
   g.remove();
 }
 export const animate = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); el.addEventListener('animationend', () => el.classList.remove(name), { once: true }); };
-
-export function burst(el, colours = ['#f0ce8a', '#f3aec1', '#afd7e7', '#fff'], n = 10) {
-  if (calm.matches) return;
-  const c = mid(el);
-  for (let i = 0; i < n; i++) {
-    const d = document.createElement('i'), a = i / n * 6.283 + Math.random() * .5, r = c.w * .5 + Math.random() * c.w * .35;
-    d.className = 'spark'; d.style.cssText = `left:${c.x}px;top:${c.y}px;background:${colours[i % colours.length]}`;
-    document.body.append(d);
-    d.animate([{ transform: 'translate(-50%,-50%) scale(.4)' }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px),calc(-50% + ${Math.sin(a) * r}px)) scale(1)`, opacity: 1, offset: .6 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.15}px),calc(-50% + ${Math.sin(a) * r * 1.15 + 14}px)) scale(0)` }],
-      { duration: 620 + Math.random() * 200, easing: 'ease-out' }).finished.catch(() => {}).then(() => d.remove());
-  }
-}
 
 export function confetti() {
   if (calm.matches) return;

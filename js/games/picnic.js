@@ -12,7 +12,7 @@ export default async function picnic(ctx) {
   stage.classList.add('solo');
   stage.innerHTML = `<div class="scene rug p${pairs}"></div>`;
   const rug = stage.firstChild, foods = shuffle(FOOD).slice(0, pairs);
-  const cards = shuffle([...foods, ...foods]).map(f => { const b = h(`<button class="dish open" aria-label="covered dish" data-f="${f}">${A.plate()}<span class="food">${A.art(f)}</span><span class="lid">${A.cloche()}</span></button>`); rug.append(b); return b; });
+  const cards = shuffle([...foods, ...foods]).map((f, n) => { const b = h(`<button class="dish open" aria-label="covered dish" data-f="${f}" style="--i:${n}">${A.plate()}<span class="food">${A.art(f)}</span><span class="lid">${A.cloche()}</span></button>`); rug.append(b); return b; });
   let first = null, busy = true, found = 0, over;
   const seen = new Set(), finished = new Promise(r => { over = r; });
   const lift = (b, up) => { b.classList.toggle('open', up); b.setAttribute('aria-label', up ? b.dataset.f : 'covered dish'); };
@@ -44,7 +44,7 @@ export default async function picnic(ctx) {
   // The guests arrive, and each one asks for something she found.
   const guests = shuffle(Object.keys(GUESTS)).slice(0, 3), offer = foods.slice(0, 4), wants = shuffle(offer).slice(0, 3);
   stage.classList.remove('solo');
-  stage.innerHTML = `<div class="scene guests"><div class="wish card"></div><div class="party-row">${guests.map(g => `<div class="guest">${A.art(g)}</div>`).join('')}</div></div><div class="tray shelf"></div>`;
+  stage.innerHTML = `<div class="scene guests"><div class="wish card"></div><div class="blanket"></div><div class="party-row">${guests.map(g => `<div class="guest">${A.critter(g, 'wave')}</div>`).join('')}</div></div><div class="tray shelf"></div>`;
   const [room, tray] = stage.children, wish = room.querySelector('.wish'), faces = [...room.querySelectorAll('.guest')];
   faces.forEach(f => tap(f, () => { animate(f, 'hop'); sfx.giggle(); }));
   sfx.giggle(); await ctx.say('Hooray, here come our friends for the picnic!');

@@ -2,6 +2,7 @@ import * as A from './art.js';
 import { state, save, reset, GAMES, STICKERS, STARS_PER_GIFT, FRIENDS, FRIEND_AT, owned, hasSticker, finishRound } from './state.js';
 import { unlock, say, hush, sfx, canSpeak, music } from './sound.js';
 import { h, tap, fly, animate, burst, confetti, pick } from './ui.js';
+import { emit, ambient, wipe, watchFinger, guardSpeed, floatNumber } from './fx.js';
 import bake from './games/bake.js';
 import garden from './games/garden.js';
 import shop from './games/shop.js';
@@ -23,22 +24,28 @@ document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); music(false); } else if (started) { awake(); music(true); } });
 async function awake() { try { await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
 
-const show = (el) => { document.querySelectorAll('.floaty,.confetti,.overlay').forEach(x => x.remove()); app.replaceChildren(el); };
+const show = (el) => { document.querySelectorAll('.floaty,.confetti,.overlay').forEach(x => x.remove()); app.replaceChildren(el); el.querySelectorAll('.land').forEach(ambient); };
+// Where the last touch landed, so effects can start from the finger.
+let touch = [innerWidth / 2, innerHeight / 2];
+for (const t of ['pointerdown', 'pointerup']) document.addEventListener(t, e => { touch = [e.clientX, e.clientY]; }, true);
+const TINT = { bake: '#cfe5ee', garden: '#c6e2c0', shop: '#f6c4d2', rainbow: '#cdbde8', puddle: '#bfd9ea', picnic: '#f3dca4' };
 const round = (icon, label, cls = '') => h(`<button class="round ${cls}" aria-label="${label}">${A.art(icon)}</button>`);
 function leave() { if (session) { session.alive = false; clearTimeout(session.idle); session = null; } hush(); }
 // The phone's back gesture returns to the meadow instead of closing the game.
-function open(screen) { if (!history.state?.inside) { try { history.pushState({ inside: true }, ''); } catch { /* sandboxed */ } } leave(); screen(); }
-function goHome() { if (history.state?.inside) history.back(); else { leave(); home(); } }
-addEventListener('popstate', () => { if (started) { leave(); home(); } });
+function open(screen, tint) { if (!history.state?.inside) { try { history.pushState({ inside: true }, ''); } catch { /* sandboxed */ } } leave(); wipe(screen, touch, tint); }
+function goHome() { if (history.state?.inside) history.back(); else { leave(); wipe(home, touch); } }
+addEventListener('popstate', () => { if (started) { leave(); wipe(home, touch); } });
 
 // ---------- start ----------
 let dark = (t => t >= 19 || t < 6)(new Date().getHours()); // evenings start with the moon out
-const scenery = () => `<div class="land ${dark ? 'night' : ''}"><div class="stars">${Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 97}%;top:${(i * 23 + 3) % 34}%;animation-delay:${-i * .4}s"></i>`).join('')}</div><svg class="cloud c1" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="cloud c2" viewBox="0 0 100 50"><path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#fff"/></svg><svg class="hills" viewBox="0 0 400 400" preserveAspectRatio="none"><path class="h1" d="M0 60Q90 0 200 50T400 30V400H0Z"/><path class="h2" d="M0 100Q120 50 240 100T400 80V400H0Z"/><path class="h3" d="M0 230Q140 180 260 225T400 200V400H0Z"/></svg></div>`;
+const cloud = k => `<svg class="cloud ${k}" viewBox="0 0 100 50">${A.paint('<path d="M20 46C-2 46 0 22 20 24 24 2 56 2 60 20 82 12 100 24 92 38 90 46 80 46 76 46Z" fill="#ffffff"/>')}</svg>`;
+const TREES = [[8, 61, 13, 0], [17, 62.5, 9, 1], [79, 53.5, 10, 1], [90, 55, 14, 0], [47, 58.5, 8, 0]];
+const scenery = (kind = '') => `<div class="land ${kind} ${dark && !kind ? 'night' : ''}"><div class="glow"></div><div class="stars">${Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 97}%;top:${(i * 23 + 3) % 38}%;animation-delay:${-i * .4}s"></i>`).join('')}</div><svg class="peaks" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 100V58Q50 10 96 46 150 88 196 38 236 0 282 44 330 86 400 30V100Z"/></svg>${cloud('c1')}${cloud('c2')}${cloud('c3')}<svg class="hills" viewBox="0 0 400 400" preserveAspectRatio="none"><path class="h1" d="M0 60Q90 0 200 50T400 30V400H0Z"/><path class="h2" d="M0 100Q120 50 240 100T400 80V400H0Z"/></svg><div class="wood">${TREES.map(([x, y, w, pine]) => `<span style="left:${x}%;bottom:${y}%;--w:${w}">${pine ? A.treePine() : A.treeRound()}</span>`).join('')}</div><svg class="hills" viewBox="0 0 400 400" preserveAspectRatio="none"><path class="h3" d="M0 230Q140 180 260 225T400 200V400H0Z"/></svg></div>`;
 
 function start() {
-  const el = h(`<main class="screen start">${scenery()}<h1>Marzipan's<br>Meadow</h1><div class="hero">${A.unicorn(state.worn)}</div></main>`);
+  const el = h(`<main class="screen start">${scenery()}<div class="faraway">${A.rider(state.worn)}</div><h1 aria-label="Marzipan's Meadow">${["Marzipan's", 'Meadow'].map((w, k) => `<span>${[...w].map((c, i) => `<i style="--i:${i + k * 8}">${c}</i>`).join('')}</span>`).join('')}</h1><div class="hero">${A.unicorn(state.worn)}</div></main>`);
   const go = round('play', 'Play', 'huge'); el.append(go);
-  const begin = () => { if (started) return; started = true; unlock(); sfx.tada(); awake(); music(true); home(true); };
+  const begin = () => { if (started) return; started = true; unlock(); sfx.tada(); burst(go); awake(); music(true); home(true); };
   tap(go, begin); tap(el.querySelector('.hero'), begin);
   show(el);
 }
@@ -55,6 +62,7 @@ function home(first) {
     const x = (i * 61.8 + 7) % 96 + 1, y = (i * 38.2 + 11) % 66 + 31;
     blooms.append(h(`<i style="left:${x}%;top:${y}%;--c:${['#f3aec1', '#fff', '#f0ce8a', '#c4b5e6', '#f5a490'][i % 5]}"></i>`));
   }
+  el.append(h('<div class="grass"></div>'));
   // Things to poke: the sun swaps with the moon, and clouds rain on the flowers.
   const sky = h('<button class="sky-ball" aria-label="Sun and moon"></button>'), land = el.querySelector('.land');
   const face = () => { sky.innerHTML = A.art(dark ? 'moon' : 'sun'); land.classList.toggle('night', dark); }; face(); el.append(sky);
@@ -74,8 +82,8 @@ function home(first) {
   tap(el.querySelector('.giftbar'), () => { animate(el.querySelector('.giftbar'), 'hop'); sfx.yes(); const left = STARS_PER_GIFT - state.stars % STARS_PER_GIFT; say(owned().length >= A.WARDROBE.length ? `You have ${state.stars} stars!` : `${left} more ${left > 1 ? 'stars' : 'star'} until your next present!`); });
   const nav = el.querySelector('nav');
   for (const [i, g] of GAMES.entries()) {
-    const b = h(`<button class="place" style="--i:${i}" aria-label="${g.name}">${state.games[g.id].rounds >= FRIEND_AT ? `<span class="friend">${A.art(FRIENDS[g.id][0])}</span>` : ''}${A.place(g.id)}<span class="sign"><b>${g.name}</b></span><span class="won">${STICKERS.filter(s => s.game === g.id).map(s => `<i class="${hasSticker(s) ? 'on' : ''}">${A.pip()}</i>`).join('')}</span></button>`);
-    tap(b, () => { sfx.pop(); open(() => play(g.id)); });
+    const b = h(`<button class="place" style="--i:${i}" aria-label="${g.name}">${state.games[g.id].rounds >= FRIEND_AT ? `<span class="friend">${A.critter(FRIENDS[g.id][0])}</span>` : ''}${A.place(g.id)}<span class="sign"><b>${g.name}</b></span><span class="won">${STICKERS.filter(s => s.game === g.id).map(s => `<i class="${hasSticker(s) ? 'on' : ''}">${A.pip()}</i>`).join('')}</span></button>`);
+    tap(b, () => { sfx.pop(); open(() => play(g.id), TINT[g.id]); });
     nav.append(b);
   }
   show(el);
@@ -93,7 +101,7 @@ function holdToOpen(b) {
 // ---------- playing ----------
 const CHEERS = ['Well done', 'Amazing', 'Brilliant', 'Hooray', 'Super work'];
 async function play(id) {
-  const el = h(`<main class="screen game g-${id}"><div class="stage"></div><div class="top"><div class="pips"></div></div></main>`);
+  const el = h(`<main class="screen game g-${id}"><div class="backdrop">${{ bake: A.kitchen() + A.kitchen(), puddle: scenery('rainy'), rainbow: scenery('clear'), picnic: scenery('clear'), garden: scenery('clear'), shop: scenery('clear') }[id] || ''}</div><div class="stage"></div><div class="top"><div class="pips"></div></div></main>`);
   const back = round('home', 'Back to the meadow'), again = round('speak', 'Say it again');
   el.querySelector('.top').prepend(back); el.querySelector('.top').append(again);
   tap(back, () => { sfx.tap(); goHome(); });
@@ -102,7 +110,7 @@ async function play(id) {
   const glow = on => targets.forEach(t => t.classList.toggle('glow', on));
   const ctx = session = {
     alive: true, stage: el.querySelector('.stage'), level: state.games[id].level, worn: state.worn, misses: 0, stuck: 0,
-    say: async t => { if (!ctx.alive) return never; clearTimeout(ctx.idle); await say(t); if (!ctx.alive) return never; ctx.rest(); },
+    say: async t => { if (!ctx.alive) return never; if (/^\d+$/.test(t)) floatNumber(t, ...touch); clearTimeout(ctx.idle); await say(t); if (!ctx.alive) return never; ctx.rest(); },
     wait: ms => new Promise(r => setTimeout(() => { if (ctx.alive) r(); }, ms)),
     // Ask a question: remembered for the speaker button, and repeated with a hint if she goes quiet.
     ask: (text, firstTime) => { question = text; reminders = 0; slips = 0; return ctx.say(firstTime || text); },
@@ -113,7 +121,13 @@ async function play(id) {
     // Never "wrong": a wobble, a kind explanation, and a glow on the answer after two tries.
     miss: (b, text) => { ctx.misses++; if (b) { animate(b, 'wobble'); sfx.no(); } if (text) ctx.say(text); if (++slips >= 2) glow(true); },
     pips: n => { pips.innerHTML = Array.from({ length: n }, () => `<i>${A.pip()}</i>`).join(''); },
-    step: () => { const p = pips.children[stepped++]; if (p) { p.classList.add('on'); animate(p, 'pop'); } },
+    step: () => {
+      const p = pips.children[stepped++]; if (!p) return;
+      // The star flies from her finger up to the progress bar.
+      const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, s = h(`<span class="earned">${A.art('star')}</span>`);
+      s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s);
+      s.animate([{ transform: `translate(${touch[0] - x}px,${touch[1] - y}px) scale(.4)` }, { transform: `translate(${(touch[0] - x) * .6}px,${(touch[1] - y) * .75}px) scale(2.1) rotate(160deg)`, offset: .4 }, { transform: 'translate(0,0) scale(.9) rotate(360deg)' }], { duration: 640, easing: 'cubic-bezier(.4,0,.4,1)' }).finished.catch(() => {}).then(() => { s.remove(); if (p.isConnected) { p.classList.add('on'); animate(p, 'pop'); emit(x, y, { n: 8, shape: 'star', speed: .7, size: 1.8, life: .5 }); } });
+    },
   };
   tap(again, () => { sfx.tap(); glow(true); reminders = 0; ctx.say(question); });
   el.addEventListener('pointerdown', () => ctx.rest(), true);
@@ -125,11 +139,11 @@ async function play(id) {
 }
 
 async function celebrate(id, won) {
-  const el = h(`<main class="screen party">${scenery()}<div class="stagebox"><div class="hero">${A.unicorn(state.worn)}</div><div class="prize star">${A.art('star')}</div></div><div class="foot"></div></main>`);
+  const el = h(`<main class="screen party">${scenery()}<div class="stagebox"><div class="rays"></div><div class="hero">${A.unicorn(state.worn)}</div><div class="prize star">${A.art('star')}</div></div><div class="foot"></div></main>`);
   const foot = el.querySelector('.foot'), prize = el.querySelector('.prize'), hero = el.querySelector('.hero');
   show(el);
   const here = () => el.isConnected;
-  confetti(); sfx.tada(); animate(prize, 'pop'); hero.classList.add('dance');
+  confetti(); sfx.tada(); animate(prize, 'arrive'); setTimeout(() => here() && burst(prize, undefined, 24), 420); hero.classList.add('dance');
   await say(`${pick(CHEERS)}${state.name ? ', ' + state.name : ''}! You won a star!`);
   if (!here()) return;
   // Show the star joining the bar that fills towards a present.
@@ -152,7 +166,7 @@ async function celebrate(id, won) {
   }
   if (won.friend) {
     const [f, name] = won.friend, where = GAMES.find(g => g.id === id).name;
-    prize.className = 'prize'; prize.style.visibility = ''; prize.innerHTML = A.art(f); animate(prize, 'pop'); sfx.giggle(); burst(prize);
+    prize.className = 'prize'; prize.style.visibility = ''; prize.innerHTML = A.critter(f, 'wave'); animate(prize, 'pop'); sfx.giggle(); burst(prize);
     await say(`${name} loves it here! ${name} is moving in at the ${where}.`);
     await new Promise(r => setTimeout(r, 400));
     if (!here()) return;
@@ -163,7 +177,7 @@ async function celebrate(id, won) {
     say('A present for Marzipan! Tap to open it.');
     await new Promise(r => tap(box, r));
     if (!here()) return;
-    box.classList.add('opened'); sfx.gift(); burst(prize, undefined, 18);
+    box.classList.add('opened'); sfx.gift(); burst(prize, undefined, 34);
     await new Promise(r => setTimeout(r, 420));
     prize.innerHTML = `<div class="reward">${A.wardrobeIcon(won.gift)}</div>`; animate(prize, 'pop');
     state.worn = { ...state.worn, [won.gift.slot]: won.gift.id }; save();
@@ -174,7 +188,7 @@ async function celebrate(id, won) {
   if (!won.sticker && !won.gift) { prize.style.visibility = ''; animate(prize, 'pop'); }
   hero.classList.remove('dance');
   const a = round('again', 'Play again', 'huge'), m = round('home', 'Back to the meadow', 'huge alt');
-  tap(a, () => { sfx.pop(); open(() => play(id)); }); tap(m, () => { sfx.pop(); goHome(); });
+  tap(a, () => { sfx.pop(); open(() => play(id), TINT[id]); }); tap(m, () => { sfx.pop(); goHome(); });
   foot.replaceChildren(m, a); animate(foot, 'enter');
   say('Shall we play again?');
 }
@@ -250,5 +264,6 @@ function grownUps() {
 }
 
 try { history.replaceState(null, ''); } catch { /* sandboxed */ }
+watchFinger(); guardSpeed();
 start();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

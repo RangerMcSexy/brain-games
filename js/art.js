@@ -39,7 +39,32 @@ const SHAPES = {
 export const SHAPE_COLOURS = { circle: '#f0ce8a', square: '#80b8e0', triangle: '#f5a483', star: '#ea8a99', heart: '#d96f6a', diamond: '#b493d7', oval: '#83c5b7' };
 export const shapeNames = Object.keys(SHAPES);
 
-const wrap = (inner, vb = '0 0 100 100', cls = '') => `<svg class="art ${cls}" viewBox="${vb}" aria-hidden="true" focusable="false">${inner}</svg>`;
+// Every flat colour is painted as a soft gradient lit from the top left. The gradients live in
+// one shared <defs>, made the first time a colour is used; the flat colour is the fallback.
+const tints = new Set(), painted = new Map();
+let defs = null;
+const shift = (hex, d) => '#' + [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(d > 0 ? v + (255 - v) * d : v * (1 + d)).toString(16).padStart(2, '0'); }).join('');
+const gradient = c => { const white = c === '#ffffff'; return `<linearGradient id="p${c.slice(1)}" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="${shift(c, .24)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${white ? '#e6e0f2' : shift(c, -.1)}"/></linearGradient>`; };
+export const paint = inner => {
+  if (painted.has(inner)) return painted.get(inner);
+  const out = inner.replace(/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi, (all, h) => {
+    const c = '#' + (h.length === 3 ? [...h].map(x => x + x).join('') : h).toLowerCase();
+    if (c === INK) return all;
+    if (!tints.has(c)) {
+      tints.add(c);
+      if (typeof document !== 'undefined') {
+        if (!defs) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'paints'); s.setAttribute('aria-hidden', 'true'); defs = s.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'defs')); document.body.append(s); }
+        defs.insertAdjacentHTML('beforeend', gradient(c));
+      }
+    }
+    return `fill="url(#p${c.slice(1)}) ${c}"`;
+  });
+  if (painted.size < 600) painted.set(inner, out);
+  return out;
+};
+export const allPaints = () => `<svg class="paints" width="0" height="0" style="position:absolute"><defs>${[...tints].map(gradient).join('')}</defs></svg>`;
+
+const wrap = (inner, vb = '0 0 100 100', cls = '') => `<svg class="art ${cls}" viewBox="${vb}" aria-hidden="true" focusable="false">${paint(inner)}</svg>`;
 
 export const shape = (n, kind = 'seed') => {
   const c = SHAPE_COLOURS[n];
@@ -48,10 +73,10 @@ export const shape = (n, kind = 'seed') => {
 };
 export const shapeFlower = n => {
   const c = SHAPE_COLOURS[n];
-  return wrap(`<path d="M50 160V80" stroke="#82b183" stroke-width="7" stroke-linecap="round"/>
-    <path d="M50 140Q22 140 18 114 46 112 50 140Z" fill="#91c48a"/><path d="M50 128Q78 128 82 102 54 100 50 128Z" fill="#88bc86"/>
-    <g transform="translate(50 50) scale(1.12) translate(-50 -50)" fill="#fff" stroke="#fff" opacity=".95">${SHAPES[n]}</g>
-    <g fill="${c}" stroke="${c}" transform="translate(50 50) scale(.94) translate(-50 -50)">${SHAPES[n]}</g>`, '-8 -8 116 172');
+  return wrap(`<g class="stem"><path d="M50 160V80" stroke="#82b183" stroke-width="7" stroke-linecap="round"/></g>
+    <g class="leaf"><path d="M50 140Q22 140 18 114 46 112 50 140Z" fill="#91c48a"/></g><g class="leaf two"><path d="M50 128Q78 128 82 102 54 100 50 128Z" fill="#88bc86"/></g>
+    <g class="bud"><g transform="translate(50 50) scale(1.12) translate(-50 -50)" fill="#fff" stroke="#fff" opacity=".95">${SHAPES[n]}</g>
+    <g fill="${c}" stroke="${c}" transform="translate(50 50) scale(.94) translate(-50 -50)">${SHAPES[n]}</g></g>`, '-8 -8 116 172');
 };
 export const sprout = () => wrap('<path d="M50 96V56" stroke="#82b183" stroke-width="8" stroke-linecap="round"/><path d="M50 62Q18 62 14 30 46 30 50 62Z" fill="#9bcd90"/><path d="M50 58Q82 58 86 26 54 26 50 58Z" fill="#88bc86"/>');
 
@@ -156,7 +181,7 @@ const EXTRAS = {
 };
 
 // Head, mane and accessories share one frame so everything she wears stays lined up.
-const HEAD = '<g transform="translate(100 146) scale(.84) translate(-100 -160)">';
+const HEAD = '<g transform="translate(100 146) scale(.84) translate(-100 -160)"><g class="nod">';
 export function unicorn(worn = {}, cls = '') {
   const m = MANES[worn.mane || 'none'], c = i => m[i % m.length];
   const x = EXTRAS[worn.extra] || { back: '', front: '' };
@@ -165,10 +190,9 @@ export function unicorn(worn = {}, cls = '') {
     <ellipse cx="100" cy="238" rx="62" ry="8" fill="${INK}" opacity=".13"/>
     ${x.back}
     <g class="tail"><path d="M136 212C176 226 196 196 178 172 176 192 160 190 140 188Z" fill="${c(0)}"/><path d="M138 206C166 214 182 194 178 172 172 188 158 186 140 188Z" fill="${c(1)}"/></g>
-    ${HEAD}<path d="M36 74C12 92 14 140 34 160 46 164 58 150 56 134Z" fill="${c(0)}"/><path d="M40 90C24 108 32 140 48 150 58 146 58 130 56 120Z" fill="${c(1)}"/>
-    <path d="M164 74C188 92 186 140 166 160 154 164 142 150 144 134Z" fill="${c(2)}"/><path d="M160 90C176 108 168 140 152 150 142 146 142 130 144 120Z" fill="${c(3)}"/></g>
-    <path d="M74 134Q60 178 64 212 66 230 100 230T136 212Q140 178 126 134Z" fill="#fff"/><path d="M116 134Q130 182 114 229 135 226 136 212 140 178 126 134Z" fill="#ece4f2"/>
-    <path d="M65 200H92V232Q92 237 86 237H71Q65 237 65 232ZM108 200H135V232Q135 237 129 237H114Q108 237 108 232Z" fill="#fff"/><path d="M65 226H92V232Q92 237 86 237H71Q65 237 65 232ZM108 226H135V232Q135 237 129 237H114Q108 237 108 232Z" fill="#dcbf95"/><path d="M100 198V229" stroke="#ece4f2" stroke-width="3.500" stroke-linecap="round"/>
+    ${HEAD}<g class="mane"><path d="M36 74C12 92 14 140 34 160 46 164 58 150 56 134Z" fill="${c(0)}"/><path d="M40 90C24 108 32 140 48 150 58 146 58 130 56 120Z" fill="${c(1)}"/></g>
+    <path d="M164 74C188 92 186 140 166 160 154 164 142 150 144 134Z" fill="${c(2)}"/><path d="M160 90C176 108 168 140 152 150 142 146 142 130 144 120Z" fill="${c(3)}"/></g></g>
+    <g class="breathe"><path d="M65 200H92V232Q92 237 86 237H71Q65 237 65 232ZM108 200H135V232Q135 237 129 237H114Q108 237 108 232Z" fill="#fff"/><path d="M65 226H92V232Q92 237 86 237H71Q65 237 65 232ZM108 226H135V232Q135 237 129 237H114Q108 237 108 232Z" fill="#dcbf95"/><path d="M74 134Q60 178 64 212 66 230 100 230T136 212Q140 178 126 134Z" fill="#ffffff"/><path d="M116 134Q130 182 114 229 135 226 136 212 140 178 126 134Z" fill="#ece4f2"/><path d="M100 198V229" stroke="#ece4f2" stroke-width="3.500" stroke-linecap="round"/></g>
     ${HEAD}<path d="M48 70Q34 36 48 26 70 34 74 58ZM152 70Q166 36 152 26 130 34 126 58Z" fill="#fff"/><path d="M52 60Q46 42 50 36 62 44 64 56ZM148 60Q154 42 150 36 138 44 136 56Z" fill="#ecc2d0"/>
     <path d="M100 48C140 48 158 72 156 102 155 140 134 162 100 162S45 140 44 102C42 72 60 48 100 48Z" fill="#fff"/>
     <path d="M100 116C126 116 142 126 138 140 134 154 120 162 100 162S66 154 62 140C58 126 74 116 100 116Z" fill="#edd8df"/>
@@ -178,8 +202,50 @@ export function unicorn(worn = {}, cls = '') {
     <g class="eye"><ellipse cx="72" cy="98" rx="6" ry="8" fill="${INK}"/><ellipse cx="128" cy="98" rx="6" ry="8" fill="${INK}"/><circle cx="74" cy="95" r="2.300" fill="#fff"/><circle cx="130" cy="95" r="2.300" fill="#fff"/><path d="M60 92 54 88M61 87 57 81M140 92 146 88M139 87 143 81" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g>
     <ellipse cx="57" cy="117" rx="9" ry="6" fill="#f3aec1" opacity=".6"/><ellipse cx="143" cy="117" rx="9" ry="6" fill="#f3aec1" opacity=".6"/>
     <ellipse cx="87" cy="130" rx="3.500" ry="4.500" fill="#dcaaba"/><ellipse cx="113" cy="130" rx="3.500" ry="4.500" fill="#dcaaba"/><path d="M89 144Q100 152 111 144" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>
-    </g>${HEAD}${NECKS[worn.neck] || ''}${x.front}${HATS[worn.hat] || ''}</g>`, '-6 -22 212 270', 'unicorn ' + cls);
+    </g></g>${HEAD}${NECKS[worn.neck] || ''}${x.front}${HATS[worn.hat] || ''}</g></g>`, '-6 -22 212 270', 'unicorn ' + cls);
 }
+
+// Marzipan from the side, for galloping. Legs, mane and tail are separate so CSS can move them.
+export function rider(worn = {}) {
+  const m = MANES[worn.mane || 'none'], c = i => m[i % m.length], leg = (x, y, k, tint) => `<g class="leg ${k}"><path d="M${x} ${y}Q${x + 13} ${y - 6} ${x + 25} ${y}L${x + 21} ${y + 46}H${x + 6}Z" fill="${tint}"/><path d="M${x + 5} ${y + 40}H${x + 22}V${y + 49}Q${x + 22} ${y + 53} ${x + 18} ${y + 53}H${x + 7}Q${x + 4} ${y + 53} ${x + 4} ${y + 49}Z" fill="#dcbf95"/></g>`;
+  return wrap(`<g class="tail2"><path d="M50 98C22 82 2 104 6 134 18 120 24 134 40 124 52 118 58 108 58 100Z" fill="${c(0)}"/><path d="M50 98C30 92 14 106 12 124 26 112 34 122 46 112Z" fill="${c(1)}"/><path d="M52 100C38 100 26 108 22 118 34 112 44 114 54 108Z" fill="${c(2)}"/></g>
+    ${leg(62, 122, 'b', '#e4daee')}${leg(120, 122, 'a', '#e4daee')}
+    <path d="M52 98C60 78 92 82 116 84 128 74 134 60 140 48L176 66C172 88 166 104 160 114 152 140 128 146 102 144 70 144 44 132 52 98Z" fill="#ffffff"/>
+    ${leg(56, 122, 'a', '#ffffff')}${leg(130, 122, 'b', '#ffffff')}
+    <path d="M140 34Q134 12 144 8 156 16 156 32Z" fill="#ffffff"/><path d="M144 30Q141 18 145 14 151 20 152 30Z" fill="#ecc3d0"/>
+    <path d="M130 56C130 32 150 24 168 28 180 32 188 42 200 52 212 62 208 80 194 82 184 84 176 80 166 86 146 92 130 78 130 56Z" fill="#ffffff"/><path d="M190 48C202 54 212 64 206 74 200 84 190 84 182 81 184 68 184 58 190 48Z" fill="#ecd9e0"/>
+    <path d="M168 28 190 0 180 34Z" fill="#edcd8f" stroke="#edcd8f" stroke-width="4" stroke-linejoin="round"/><path d="M177 19 185 24M172 26 181 31" stroke="#d9b279" stroke-width="3" stroke-linecap="round"/>
+    <g class="mane2"><path d="M168 28C150 14 130 24 124 44 114 58 100 62 88 58 92 74 108 80 122 74 132 84 134 100 126 112 148 104 150 80 144 66 152 56 154 44 168 28Z" fill="${c(0)}"/><path d="M160 26C142 22 130 36 128 50 120 62 108 66 98 64 108 74 122 70 130 64 136 74 138 86 134 98 146 86 146 72 140 62 150 50 150 38 160 26Z" fill="${c(1)}"/><path d="M168 28C156 28 148 36 146 48 156 46 164 40 168 28Z" fill="${c(2)}"/></g>
+    <g class="eye"><ellipse cx="172" cy="54" rx="5" ry="6.500" fill="${INK}"/><circle cx="173.500" cy="51.500" r="1.900" fill="#fff"/></g><ellipse cx="170" cy="69" rx="7" ry="4.500" fill="#f4b0c4" opacity=".6"/><circle cx="201" cy="64" r="2.200" fill="#c99aac"/><path d="M190 76Q196 79 200 75" stroke="${INK}" stroke-width="2.500" fill="none" stroke-linecap="round"/>
+    ${worn.hat ? `<g transform="translate(150 22) rotate(-8) scale(.52) translate(-100 -56)">${HATS[worn.hat]}</g>` : ''}`, '0 -8 216 190', 'rider');
+}
+
+// The animals, whole: a body, clothes and arms that wave.
+const FOLK = {
+  bear: ['#c79e80', '#ead3b6', '#9ec7b0'], bunny: ['#f1e9f3', '#ffffff', '#f0b7c6'], cat: ['#ecb985', '#fbeedd', '#a9c8e6'], fox: ['#ea9a7a', '#fbeedd', '#b9a7d8'],
+  duck: ['#f0dc95', '#fbf1cc', '#a5d0d8'], owl: ['#b9a5dc', '#e2d9f2', '#f0ce8a'], frog: ['#a4d197', '#d2ebc6', '#f2b49a'],
+};
+export const folk = Object.keys(FOLK);
+export function critter(n, cls = '') {
+  const [fur, belly, cloth] = FOLK[n], arm = (side, d) => `<g class="arm ${side}"><path d="${d}" fill="none" stroke="${cloth}" stroke-width="13" stroke-linecap="round"/>${side === 'l' ? `<circle cx="13" cy="123" r="7" fill="${fur}"/>` : `<circle cx="87" cy="123" r="7" fill="${fur}"/>`}</g>`;
+  return wrap(`<ellipse cx="50" cy="151" rx="32" ry="4.500" fill="${INK}" opacity=".12"/>
+    ${arm('l', 'M28 100Q18 108 15 118')}${arm('r', 'M72 100Q82 108 85 118')}
+    <ellipse cx="37" cy="147" rx="11" ry="6" fill="${fur}"/><ellipse cx="63" cy="147" rx="11" ry="6" fill="${fur}"/>
+    <path d="M30 86H70Q82 112 76 138 74 147 50 147T24 138Q18 112 30 86Z" fill="${fur}"/><ellipse cx="50" cy="126" rx="17" ry="17" fill="${belly}"/>
+    <path d="M30 86H70Q77 100 78 116 64 122 50 122T22 116Q23 100 30 86Z" fill="${cloth}"/><path d="M22 112Q36 119 50 119T78 112" stroke="#fff" stroke-width="2.500" fill="none" opacity=".7"/><circle cx="50" cy="101" r="2.200" fill="#fff"/><circle cx="50" cy="111" r="2.200" fill="#fff"/>
+    <g class="noggin">${items[n]}</g>`, '0 -4 100 160', 'critter ' + cls);
+}
+
+// ---------- backdrops ----------
+export const treeRound = () => wrap('<ellipse cx="50" cy="118" rx="30" ry="4" fill="#5a4a66" opacity=".12"/><path d="M45 70H55L58 118H42Z" fill="#bb9a86"/><circle cx="30" cy="58" r="24" fill="#a8d0a2"/><circle cx="70" cy="56" r="25" fill="#9cc89a"/><circle cx="50" cy="36" r="30" fill="#b5d9ad"/><circle cx="44" cy="62" r="22" fill="#a8d0a2"/>', '0 0 100 122');
+export const treePine = () => wrap('<ellipse cx="40" cy="128" rx="24" ry="4" fill="#5a4a66" opacity=".12"/><path d="M35 104H45V128H35Z" fill="#bb9a86"/><path d="M40 4 62 46H18Z" fill="#a9d0c0" stroke="#a9d0c0" stroke-width="6" stroke-linejoin="round"/><path d="M40 30 68 78H12Z" fill="#9cc6b6" stroke="#9cc6b6" stroke-width="6" stroke-linejoin="round"/><path d="M40 58 74 108H6Z" fill="#8fbcac" stroke="#8fbcac" stroke-width="6" stroke-linejoin="round"/>', '0 0 80 132');
+export const kitchen = () => `<svg class="art" viewBox="0 0 400 320" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${paint(`
+  <g class="bunting"><path d="M-10 62Q90 100 200 74T410 62" stroke="#cbb9a6" stroke-width="2.500" fill="none"/>${[[20, 72], [62, 82], [104, 86], [146, 84], [188, 77], [230, 71], [272, 68], [314, 67], [356, 66]].map(([x, y], i) => `<path d="M${x} ${y}l26 1-14 24Z" fill="${['#f4b9c8', '#f3dca4', '#b3d9e2', '#cdbde8', '#bcdcb4'][i % 5]}"/>`).join('')}</g>
+  <rect x="34" y="118" width="122" height="116" rx="10" fill="#fffaf0"/><rect x="42" y="126" width="106" height="100" rx="5" fill="#cfe7f2"/><circle cx="122" cy="150" r="12" fill="#f6dfa0"/><path d="M42 200Q70 176 100 194T148 188V226H42Z" fill="#bfe0b8"/><g class="cloudlet"><path d="M58 160q0-9 9-8 3-10 13-7 9-3 11 6 9 0 8 9Z" fill="#ffffff"/></g><path d="M92 126h6v100h-6ZM42 172h106v6H42Z" fill="#fffaf0"/><path d="M36 118H78Q72 156 40 168ZM154 118H112Q118 156 150 168Z" fill="#f4b9c8"/><rect x="26" y="112" width="138" height="9" rx="4.500" fill="#d9b79a"/><rect x="28" y="230" width="134" height="9" rx="4" fill="#d9b79a"/>
+  <rect x="246" y="158" width="132" height="8" rx="3" fill="#d9b79a"/><rect x="246" y="218" width="132" height="8" rx="3" fill="#d9b79a"/>
+  <path d="M254 130h26v22q0 6-6 6h-14q-6 0-6-6Z" fill="#cde6ea"/><rect x="252" y="124" width="30" height="8" rx="3" fill="#d79aa9"/><path d="M255 142h24v10q0 6-6 6h-12q-6 0-6-6Z" fill="#f3dca4"/><path d="M290 130h26v22q0 6-6 6h-14q-6 0-6-6Z" fill="#cde6ea"/><rect x="288" y="124" width="30" height="8" rx="3" fill="#a9c8e6"/><path d="M291 146h24v6q0 6-6 6h-12q-6 0-6-6Z" fill="#c9a184"/><path d="M334 158V128q18-20 36 0v30Z" fill="#cdbde8"/><circle cx="352" cy="118" r="5" fill="#b9a5dc"/>
+  <path d="M256 218q-6-20 12-22 18 2 12 22Z" fill="#f4b9c8"/><path d="M268 196q-12-16-2-24M268 196q10-14 6-26M268 196q0-16-16-18" stroke="#9cc89a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M298 192h34v22q0 4-4 4h-26q-4 0-4-4Z" fill="#fffaf0"/><path d="M332 196q12 0 10 9t-12 7" stroke="#fffaf0" stroke-width="5" fill="none"/><ellipse cx="362" cy="210" rx="13" ry="8" fill="#e8c3a5"/>`)}</svg>`;
+export const steam = () => '<svg class="steam" viewBox="0 0 100 60" aria-hidden="true"><path d="M30 58Q20 44 30 32T30 6"/><path d="M50 58Q40 44 50 32T50 6"/><path d="M70 58Q60 44 70 32T70 6"/></svg>';
 
 export const WARDROBE = [
   { id: 'bow', slot: 'hat', name: 'a big red bow' }, { id: 'berry', slot: 'mane', name: 'a strawberry mane' },
@@ -219,7 +285,7 @@ export const plate = () => wrap('<ellipse cx="50" cy="86" rx="48" ry="11" fill="
 export const cloche = () => wrap(`<path d="M8 80C8 34 28 20 50 20S92 34 92 80Z" fill="#f2b6c7"/><path d="M62 21C82 38 82 62 78 80H92C92 42 80 26 62 21Z" fill="#eaa2b7"/><path d="M20 62Q22 40 36 32" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/><rect x="3" y="76" width="94" height="10" rx="5" fill="#ec93a9"/><circle cx="50" cy="14" r="8" fill="#f0ce8a"/>`);
 export const balloon = c => wrap(`<path d="M50 96Q44 112 52 124" stroke="${INK}" stroke-width="2.500" fill="none" opacity=".4"/><path d="M42 98 50 88 58 98Z" fill="${c}"/><path d="M50 6C78 6 90 26 90 48S68 92 50 92 10 70 10 48 22 6 50 6Z" fill="${c}"/><path d="M66 9C82 30 80 68 50 92 70 92 90 70 90 48 90 29 82 14 66 9Z" fill="${INK}" opacity=".13"/><ellipse cx="29" cy="30" rx="7" ry="12" fill="#fff" opacity=".55" transform="rotate(28 29 30)"/>`, '0 0 100 128');
 export const splash = () => wrap('<path d="M50 90Q40 60 44 30M36 90Q18 70 14 44M64 90Q82 70 86 44M28 92Q10 88 2 70M72 92Q90 88 98 70" stroke="#afd7e7" stroke-width="9" stroke-linecap="round" fill="none"/><g fill="#afd7e7"><circle cx="54" cy="12" r="5"/><circle cx="24" cy="24" r="4.500"/><circle cx="78" cy="22" r="5"/></g>');
-export const puddle = (c = '#9bc6d9') => wrap(`<ellipse cx="60" cy="24" rx="58" ry="20" fill="#ac8d7b"/><ellipse cx="60" cy="22" rx="50" ry="15" fill="${c}"/><ellipse cx="44" cy="17" rx="18" ry="4" fill="#fff" opacity=".55"/>`, '0 0 120 46');
+export const puddle = (c = '#9bc6d9') => wrap(`<ellipse cx="60" cy="24" rx="58" ry="20" fill="#ac8d7b"/><ellipse cx="60" cy="22" rx="50" ry="15" fill="${c}"/><ellipse cx="44" cy="17" rx="18" ry="4" fill="#fff" opacity=".55"/><g class="rings" fill="none" stroke="#fff" stroke-width="1.500"><ellipse cx="66" cy="24" rx="20" ry="6"/><ellipse cx="66" cy="24" rx="20" ry="6"/></g>`, '0 0 120 46');
 
 // ---------- the six places on the home screen (120x100) ----------
 const base = '<ellipse cx="60" cy="90" rx="56" ry="9" fill="#7fac82" opacity=".35"/>';
@@ -234,4 +300,9 @@ export const PLACES = {
   puddle: `${base}<ellipse cx="60" cy="78" rx="54" ry="15" fill="#ac8d7b"/><ellipse cx="60" cy="76" rx="47" ry="11.500" fill="#9bc6d9"/><ellipse cx="46" cy="73" rx="18" ry="3.500" fill="#c6e0e9"/><path d="M28 62Q16 50 20 38M94 62Q106 50 101 36M24 66Q8 64 6 54M98 66Q112 64 114 54" stroke="#9bc6d9" stroke-width="6" fill="none" stroke-linecap="round"/><svg x="34" y="0" width="52" height="82" viewBox="0 0 100 158">${DUCK}</svg>`,
   picnic: `${base}<path d="M22 58H98L116 88Q60 98 4 88Z" fill="#fef6e6"/><path d="M36 58H50L46 93.500 26 92ZM70 58H84L96 92 74 93.500ZM17 67H103L108 75H12Z" fill="#ed948f" opacity=".78"/>${mini('basket', 40, 18, .5)}${mini('teapot', 6, 46, .34)}${mini('cookie', 84, 56, .24)}`,
 };
-export const place = id => wrap(PLACES[id], '0 0 120 100');
+// Little signs of life on each building.
+const LIFE = {
+  bake: '<g class="smoke" fill="#ffffff"><circle cx="88" cy="4" r="5"/><circle cx="88" cy="4" r="4"/><circle cx="88" cy="4" r="6"/></g>',
+  rainbow: '<g class="twinkles" fill="#ffffff"><path d="M24 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M92 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M60 2l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500Z"/></g>',
+};
+export const place = id => wrap(PLACES[id] + (LIFE[id] || ''), '0 0 120 100', 'at-' + id);
