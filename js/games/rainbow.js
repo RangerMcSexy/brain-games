@@ -2,6 +2,7 @@
 import * as A from '../art.js';
 import { h, tap, burst, animate, shuffle, calm } from '../ui.js';
 import { sfx, canSpeak } from '../sound.js';
+import { emit } from '../fx.js';
 
 const ALL = Object.keys(A.COLOURS), MIXES = { orange: ['red', 'yellow'], green: ['yellow', 'blue'], purple: ['red', 'blue'] };
 const blob = c => `<i class="blob" style="--c:${A.COLOURS[c]}"></i>`;
@@ -28,7 +29,7 @@ export default async function rainbow(ctx) {
           if (ok) return;
           if (k !== c) return ctx.miss(b, mix ? `That's ${k}. ${mix[0]} and ${mix[1]} make ${c}. Find ${c}.` : `That's ${k}. Can you find ${c}?`);
           ok = true; ctx.good(); ctx.next([]); sfx.pop(); burst(b, [A.COLOURS[c], '#fff']);
-          b.classList.add('gone'); bands[i].classList.add('on'); sfx.grow(); animate(pal, 'hop'); ctx.step();
+          b.classList.add('gone'); bands[i].classList.add('on'); { const r = b.getBoundingClientRect(), t = scene.querySelector('.arc').getBoundingClientRect(); emit(r.left + r.width / 2, r.top + r.height / 2, { n: 18, colours: [A.COLOURS[c], '#fff'], shape: ['drop', 'dot'], speed: 1.5, gravity: .05, size: 3.4 }); for (let q = 0; q < 9; q++) setTimeout(() => { const a = Math.PI * (1 - q / 8); emit(t.left + t.width / 2 + Math.cos(a) * t.width * .42, t.bottom - Math.sin(a) * t.height * .82, { n: 3, colours: [A.COLOURS[c], '#fff'], shape: 'star', speed: .4, size: 2.4, life: .7 }); }, q * 95); } sfx.grow(); animate(pal, 'hop'); ctx.step();
           await ctx.say(mix ? `Yes! ${mix[0]} and ${mix[1]} make ${c}!` : `${c}! ${['Lovely!', 'Hooray!', 'You found it!'][i % 3]}`);
           await ctx.wait(150); done();
         });
@@ -40,14 +41,18 @@ export default async function rainbow(ctx) {
   tray.innerHTML = ''; card.classList.add('hide'); burst(scene, Object.values(A.COLOURS), 24); sfx.gift();
   await ctx.say('You painted a rainbow!');
 
-  // Marzipan gallops up and over.
-  const arc = scene.querySelector('.arc').getBoundingClientRect(), me = pal.getBoundingClientRect(), mx = me.left + me.width / 2, my = me.bottom;
-  const at = t => { const a = Math.PI * (1 - t); return `translate(${arc.left + arc.width / 2 + Math.cos(a) * arc.width * .44 - mx}px,${arc.bottom - Math.sin(a) * arc.height * .87 - my + me.height * .08}px) rotate(${(t - .5) * 70}deg) scale(.8)`; };
+  // Marzipan gallops up and over, trailing colour.
   if (!calm.matches) {
-    pal.classList.add('riding'); sfx.gallop(); ctx.say('Giddy up, Marzipan!');
-    const hoofs = setInterval(() => ctx.alive && sfx.gallop(), 860);
-    await pal.animate([{ transform: 'none' }, ...Array.from({ length: 15 }, (_, i) => ({ transform: at(i / 14), offset: .12 + i / 14 * .76 })), { transform: 'none' }], { duration: 2900, easing: 'linear' }).finished.catch(() => {});
-    clearInterval(hoofs); if (!ctx.alive) return;
+    const run = h(`<div class="runner">${A.rider(ctx.worn)}</div>`); pal.classList.add('off'); scene.append(run);
+    const arc = scene.querySelector('.arc').getBoundingClientRect(), me = run.getBoundingClientRect(), R = arc.width * .455, sky = scene.getBoundingClientRect();
+    const spot = (x, y, a) => `translate(${x - me.left - me.width / 2}px,${y - me.bottom}px) rotate(${a}deg)`, cx = arc.left + arc.width / 2, frames = [{ transform: spot(sky.left - me.width, arc.bottom, 0) }];
+    for (let i = 0; i <= 22; i++) { const a = Math.PI * (1 - i / 22); frames.push({ transform: spot(cx + Math.cos(a) * R, arc.bottom - Math.sin(a) * arc.height * .88, (i / 22 - .5) * 110) }); }
+    frames.push({ transform: spot(sky.right + me.width, arc.bottom, 0) });
+    sfx.gallop(); ctx.say('Giddy up, Marzipan!');
+    const cols = Object.values(A.COLOURS), hoofs = setInterval(() => ctx.alive && sfx.gallop(), 860);
+    const trail = setInterval(() => { if (!run.isConnected) return; const r = run.getBoundingClientRect(); emit(r.left + r.width * .2, r.top + r.height * .6, { n: 4, colours: cols, shape: ['star', 'heart', 'dot'], speed: .35, gravity: .01, size: 3.2, life: 1.1, spread: 16 }); }, 45);
+    await run.animate(frames, { duration: 3400, easing: 'linear', fill: 'both' }).finished.catch(() => {});
+    clearInterval(hoofs); clearInterval(trail); run.remove(); if (!ctx.alive) return; pal.classList.remove('off'); animate(pal, 'pop');
   }
 
   // Balloon party: nothing to get right, just popping.

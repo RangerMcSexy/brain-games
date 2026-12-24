@@ -2,6 +2,7 @@
 import * as A from '../art.js';
 import { h, tap, burst, animate, shuffle, pick, centre, calm } from '../ui.js';
 import { sfx } from '../sound.js';
+import { splashAt } from '../fx.js';
 
 // Whole words are spoken rather than lone letter sounds, which device voices get wrong.
 const WORDS = {
@@ -32,7 +33,7 @@ export default async function puddle(ctx) {
         ctx.say(`${model}, ${answer}!`);
         await duck.animate([{ transform: 'none', easing: 'ease-out' }, { transform: `translate(${(p.x - d.x) / 2}px,${Math.min(0, y) - d.h * .35}px) rotate(8deg)`, easing: 'ease-in' }, { transform: `translate(${p.x - d.x}px,${y}px)` }], { duration: calm.matches ? 200 : 780, fill: 'forwards' }).finished.catch(() => {});
         if (!ctx.alive) return;
-        sfx.splash(); const s = h(`<div class="splash">${A.splash()}</div>`); b.append(s); animate(s, 'splashing'); burst(b, ['#afd7e7', '#9bc6d9', '#fff'], 14);
+        sfx.splash(); const s = h(`<div class="splash">${A.splash()}</div>`); b.append(s); animate(s, 'splashing'); splashAt(p.x, p.y); burst(b, ['#afd7e7', '#9bc6d9', '#fff'], 14);
         await ctx.wait(900); s.remove(); done();
       });
     });
@@ -57,7 +58,7 @@ export default async function puddle(ctx) {
       up = true; const i = ++n; ctx.good(); ctx.say(String(i));
       await me.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(-${calm.matches ? 6 : 18 + i * 7}%) rotate(${i % 2 ? 9 : -9}deg)`, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'none' }], { duration: 560 }).finished.catch(() => {});
       if (!ctx.alive) return;
-      sfx.splash(); sfx.count(i); animate(me, 'squash'); pool.innerHTML = A.puddle(tints[i]);
+      sfx.splash(); sfx.count(i); { const r = pool.getBoundingClientRect(); splashAt(r.left + r.width / 2, r.top + r.height * .5, [tints[i - 1], tints[i], '#fff'], 1.3 + i * .15); } animate(me, 'squash'); pool.innerHTML = A.puddle(tints[i]);
       const s = h(`<div class="splash">${A.splash()}</div>`); scene.append(s); animate(s, 'splashing'); setTimeout(() => s.remove(), 800);
       for (let k = 0; k < 4; k++) scene.append(h(`<i class="splat" style="left:${Math.random() * 92}%;top:${Math.random() * 78}%;--z:${5 + Math.random() * 9};--c:${tints[i - 1]}"></i>`));
       up = false; if (n === 5) { ctx.next([]); r(); }

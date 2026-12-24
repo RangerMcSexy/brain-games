@@ -2,6 +2,7 @@
 import * as A from '../art.js';
 import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near, choose } from '../ui.js';
 import { sfx } from '../sound.js';
+import { emit } from '../fx.js';
 
 const GOODS = { apple: ['apple', 'apples'], pear: ['pear', 'pears'], banana: ['banana', 'bananas'], tomato: ['tomato', 'tomatoes'], carrot: ['carrot', 'carrots'], cookie: ['cookie', 'cookies'], egg: ['egg', 'eggs'], bread: ['slice of bread', 'slices of bread'], flower: ['flower', 'flowers'], strawberry: ['strawberry', 'strawberries'],
   ball: ['ball', 'balls'], kite: ['kite', 'kites'], drum: ['drum', 'drums'], train: ['train', 'trains'], star: ['toy star', 'toy stars'], teapot: ['teapot', 'teapots'],
@@ -26,7 +27,7 @@ export default async function shop(ctx) {
     if (level < 3) { let n; do n = rand(1, level === 1 ? 3 : 5); while (n === before); before = n; wanted.push({ k: kinds[0], n }); }
     else { wanted.push({ k: kinds[0], n: rand(1, 3) }, { k: kinds[1], n: rand(1, 3) }); }
     const total = wanted.reduce((t, w) => t + w.n, 0), noun = w => `${w.n} ${GOODS[w.k][w.n > 1 ? 1 : 0]}`;
-    buyer.innerHTML = A.art(who); buyer.className = 'buyer arrive'; goods.innerHTML = ''; tray.className = 'tray shelf';
+    buyer.innerHTML = A.critter(who, 'wave'); buyer.className = 'buyer arrive'; goods.innerHTML = ''; tray.className = 'tray shelf';
     wish.innerHTML = wanted.map(w => `<span class="line"><b class="num">${w.n}</b>${A.art(w.k).repeat(w.n)}</span>`).join(''); animate(wish, 'enter');
     const got = {}; let full;
     const served = new Promise(r => { full = r; });
@@ -84,14 +85,14 @@ export default async function shop(ctx) {
           if (c.classList.contains('gone')) return;
           const i = ++paid; ctx.good(); ctx.say(String(i)); const f = dropped ? null : fly(c, till, { size: 26, ms: 380 }); c.classList.add('gone');
           ctx.next(coins.filter(x => !x.classList.contains('gone')).slice(0, 1)); await f; if (!ctx.alive) return;
-          sfx.count(i); animate(till, 'squash'); if (i === total) r();
+          sfx.count(i); animate(till, 'squash'); { const t = till.getBoundingClientRect(); emit(t.left + t.width / 2, t.top + t.height * .2, { n: 8, colours: ['#f0ce8a', '#fbe9c0'], shape: 'star', up: 1.2, size: 2, life: .6 }); } if (i === total) r();
         };
         carry(c, { onTap: () => pay(), onDrop: p => { if (!near(p, till, 1.4)) return false; pay(true); return true; } });
       }
     });
     sfx.till(); ctx.step(); wish.classList.remove('hide'); wish.innerHTML = A.art('heart'); wish.classList.add('thanks'); animate(wish, 'enter');
     goods.querySelectorAll('.bought').forEach(g => { fly(g, buyer, { ms: 500, size: 12 }); g.style.visibility = 'hidden'; });
-    animate(buyer, 'hop');
+    animate(buyer, 'hop'); burst(wish, ['#f4b0c4', '#ec93a9', '#fff'], 14);
     await ctx.say(`Thank you! Bye bye, ${WHO[who]}!`);
     buyer.className = 'buyer leave'; await ctx.wait(420); wish.classList.remove('thanks');
   }

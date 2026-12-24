@@ -2,6 +2,7 @@
 import * as A from '../art.js';
 import { h, tap, carry, fly, burst, animate, shuffle, pick, rand, near, choose } from '../ui.js';
 import { sfx } from '../sound.js';
+import { emit, puffAt } from '../fx.js';
 
 const FOOD = {
   egg: ['egg', 'eggs'], strawberry: ['strawberry', 'strawberries'], banana: ['banana', 'bananas'], apple: ['apple', 'apples'],
@@ -50,7 +51,8 @@ export default async function bake(ctx) {
         if (!from) await fly(b, bowl, { size: 46, spin: 200 });
         if (!ctx.alive) return;
         sfx.count(c); card.querySelectorAll('.dots i')[c - 1]?.classList.add('on');
-        animate(bowl, 'squash'); mix.innerHTML = A.batter(MIX[k]);
+        animate(bowl, 'squash'); mix.innerHTML = A.batter(MIX[k]); animate(mix, 'plop');
+        { const r = bowl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .28; k === 'flour' ? puffAt(peek, ['#fff', '#fdf3e2'], 14) : emit(x, y, { n: 12, colours: [MIX[k], '#fff'], shape: ['drop', 'dot'], up: 1.6, speed: .6, gravity: .08, size: 2.4 }); }
         peek.innerHTML = A.art(k) + (c > 1 ? A.art(k) : '') + (c > 2 ? A.art(k) : '');
         if (++landed === n) all();
       };
@@ -79,6 +81,7 @@ export default async function bake(ctx) {
       p += v; ang += v * 14; ctx.good();
       spoon.style.transform = `translateX(${Math.sin(ang) * 48}%) rotate(${Math.sin(ang) * 9}deg)`;
       mix.querySelector('.swirl').style.transform = `rotate(${Math.sin(ang) * 14}deg) scaleX(${Math.cos(ang) > 0 ? 1 : -1})`;
+      if (Math.random() < .3) { const r = bowl.getBoundingClientRect(); emit(r.left + r.width * (.5 + Math.sin(ang) * .25), r.top + r.height * .3, { n: 3, colours: ['#f7cdd8', '#fff'], up: 1, speed: .4, size: 1.8, gravity: .07 }); }
       ring.firstChild.style.width = Math.min(100, p * 100) + '%';
       if (p >= 1) { over = true; done(); }
     };
@@ -103,7 +106,7 @@ export default async function bake(ctx) {
   await new Promise(r => tap(oven, r));
   ctx.next([]); ctx.good(); oven.classList.add('hot'); sfx.pop();
   for (const [n, w] of [[3, 'Three'], [2, 'Two'], [1, 'One']]) { num.textContent = n; animate(num, 'pop'); sfx.count(n); ctx.say(w); await ctx.wait(1000); }
-  num.textContent = ''; sfx.ding(); ctx.step(); animate(oven, 'squash');
+  num.textContent = ''; sfx.ding(); ctx.step(); oven.classList.add('done'); oven.append(h(A.steam())); puffAt(oven, ['#fff', '#f7e3d4'], 16); animate(oven, 'squash');
   await ctx.say(`Ding! ${what === 'cupcake' ? 'The cupcakes are' : `The ${bakeIt.one} is`} ready.`);
 
   // Decorate
@@ -111,14 +114,14 @@ export default async function bake(ctx) {
   scene.innerHTML = '<div class="cake"><div class="base"></div></div>';
   const cake = scene.firstChild, baseEl = cake.firstChild;
   const paint = c => { baseEl.innerHTML = bakeIt.draw(c); };
-  paint(bakeIt.blank); animate(cake, 'enter');
+  paint(bakeIt.blank); animate(cake, 'enter'); cake.append(h(A.steam()));
   const ready = h(`<button class="round go" aria-label="finished">${A.art('tick')}</button>`);
   const SPOTS = bakeIt.spots;
   let used = 0, served = false;
   const topping = (k, at) => {
     if (served || cake.querySelectorAll('.topping').length > 15) return;
     const [x, y] = at || SPOTS[used++ % SPOTS.length];
-    const t = h(`<span class="topping" style="left:${x}%;top:${y}%">${A.art(k)}</span>`); cake.append(t); animate(t, 'pop'); sfx.pop(); ctx.good(); show();
+    const t = h(`<span class="topping" style="left:${x}%;top:${y}%">${A.art(k)}</span>`); cake.append(t); animate(t, 'land'); sfx.pop(); setTimeout(() => { if (t.isConnected) { animate(baseEl, 'squash'); burst(t, undefined, 4); } }, 160); ctx.good(); show();
   };
   const show = () => { if (!ready.isConnected) { stage.append(ready); animate(ready, 'enter'); } };
   tray.classList.add('decor');
@@ -132,6 +135,7 @@ export default async function bake(ctx) {
     } });
     tray.append(b);
   }
+  cake.querySelector('.steam')?.classList.add('fade');
   ctx.ask(`Decorate your ${bakeIt.one} any way you like! Press the tick when it is finished.`);
   await new Promise(r => tap(ready, r));
   served = true; ready.remove(); ctx.step(); burst(cake, undefined, 16);
@@ -156,7 +160,7 @@ export default async function bake(ctx) {
   }
 
   // Share it: three big bites.
-  const who = pick(Object.keys(EATERS)), eater = h(`<div class="eater">${A.art(who)}</div>`);
+  const who = pick(Object.keys(EATERS)), eater = h(`<div class="eater">${A.critter(who, 'wave')}</div>`);
   scene.classList.add('sharing'); scene.append(eater); animate(eater, 'enter'); sfx.giggle();
   cake.setAttribute('role', 'button'); cake.tabIndex = 0; cake.setAttribute('aria-label', `feed ${EATERS[who]}`);
   ctx.ask(`${EATERS[who]} is hungry! Tap the ${bakeIt.one} to share it.`); ctx.next([cake]);
@@ -165,7 +169,7 @@ export default async function bake(ctx) {
     const bite = () => {
       if (bites > 2 || performance.now() - last < 350) return;
       last = performance.now(); cake.classList.replace(`bite${bites}`, `bite${bites + 1}`) || cake.classList.add('bite1'); bites++;
-      ctx.good(); sfx.crunch(); animate(eater, 'chomp'); burst(eater, ['#efd9b7', '#dbb28a', '#f2b6c7'], 8);
+      ctx.good(); sfx.crunch(); animate(eater, 'chomp'); { const r = cake.getBoundingClientRect(); emit(r.right - r.width * .2, r.top + r.height * .45, { n: 14, colours: ['#edd8b8', '#f4b0c4', '#fff'], shape: 'dot', up: 1.1, speed: .7, gravity: .09, size: 2 }); } burst(eater, ['#efd9b7', '#dbb28a', '#f2b6c7'], 8);
       if (bites === 3) { ctx.next([]); r(); } else ctx.say(pick(['Yum!', 'Munch munch!', 'Mmm!', 'Nom nom!']));
     };
     tap(cake, bite); tap(eater, bite);

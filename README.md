@@ -22,6 +22,10 @@ Six gentle learning games for children aged about 3 to 4, made for phones and ta
 
 Progress is saved in the browser on that device only. Hold the padlock on the home screen for grown-up settings (name, voice, sound, music, levels, reset).
 
+## Movement
+
+Animations are hand-drawn SVG, CSS and one small particle canvas, with no libraries. They turn off if the device is set to reduce motion, and background movement switches itself off on slow devices.
+
 ## Put it on GitHub Pages
 
 1. In the repository, go to **Settings > Pages**.

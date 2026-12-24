@@ -2,6 +2,7 @@
 import * as A from '../art.js';
 import { h, tap, carry, fly, burst, animate, shuffle, near, centre } from '../ui.js';
 import { sfx } from '../sound.js';
+import { emit, puffAt } from '../fx.js';
 
 export default async function garden(ctx) {
   const { stage, level } = ctx, n = [3, 4, 5][level - 1], quiz = 2;
@@ -37,7 +38,7 @@ export default async function garden(ctx) {
       if (!dropped) { const f = fly(seed, hole, { ms: 380 }); seed.classList.add('gone'); await f; } else seed.classList.add('gone');
       if (!ctx.alive) return;
       select(null);
-      hole.innerHTML = A.shape(hole.dataset.s); animate(hole, 'squash'); sfx.pop(); burst(hole);
+      hole.innerHTML = A.shape(hole.dataset.s); animate(hole, 'squash'); sfx.pop(); puffAt(hole, ['#c9ab95', '#e2cdbb'], 9); burst(hole);
       await ctx.say(`${hole.dataset.s[0].toUpperCase() + hole.dataset.s.slice(1)}!`);
       if (--left === 0) planted();
     })();
@@ -67,17 +68,22 @@ export default async function garden(ctx) {
     const drops = h('<span class="drops"><i></i><i></i><i></i><i></i></span>'); o.append(drops);
     setTimeout(() => {
       if (!ctx.alive) return;
-      o.innerHTML = A.shapeFlower(o.dataset.s); animate(o, 'grow'); sfx.grow();
+      o.innerHTML = A.shapeFlower(o.dataset.s); sfx.grow(); setTimeout(() => { o.classList.add('grown'); if (o.isConnected) { const r = o.getBoundingClientRect(); emit(r.left + r.width / 2, r.top, { n: 12, colours: ['#fff', '#f6c4d2', '#fbe3b4'], shape: ['petal', 'star'], speed: .9, up: .5, gravity: .02, size: 3, life: 1.2 }); } }, 950);
       if (++wet === n) watered();
     }, 520);
   };
   const dry = () => holes.find(o => !o.classList.contains('bloom'));
-  carry(can, { onTap: () => { const o = dry(); if (o) { fly(can, o, { ms: 420 }); setTimeout(() => ctx.alive && water(o), 300); } }, onMove: p => holes.forEach(o => { if (near(p, o, 1.1)) water(o); }) });
+  carry(can, { onTap: () => { const o = dry(); if (o) { fly(can, o, { ms: 420 }); setTimeout(() => ctx.alive && water(o), 300); } }, onMove: (p, ghost) => {
+    // Tip the can to pour whenever it is over the bed.
+    const r = scene.getBoundingClientRect(), over = p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom; ghost.classList.toggle('pour', over);
+    if (over) { const u = ghost.getBoundingClientRect(); emit(u.left + u.width * .08, u.top + u.height * .5, { n: 2, colours: ['#93c2dc', '#aed7e6', '#d5ebf3'], shape: 'drop', speed: .3, gravity: .12, size: 2.6, life: .7, spread: 12 }); }
+    holes.forEach(o => { if (near(p, o, 1.1)) water(o); });
+  } });
   for (const o of holes) tap(o, () => { if (wet < n) water(o); });
   await ctx.wait(200);
   ctx.ask('They are thirsty! Water every little plant.'); ctx.next([can]);
   await allWet;
-  ctx.next([]); ctx.step(); await ctx.wait(500); await ctx.say('Look, they are flowers!');
+  ctx.next([]); ctx.step(); await ctx.wait(900); await ctx.say('Look, they are flowers!');
 
   // Find flowers by name: hearing the word and spotting the shape.
   stage.classList.add('solo');
