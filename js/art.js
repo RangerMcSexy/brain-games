@@ -112,6 +112,8 @@ const items = {
   mushroom: `<path d="M34 52H66Q64 74 70 84 72 93 62 93H38Q28 93 30 84 36 74 34 52Z" fill="#fdf0de"/><path d="M50 10C78 10 94 32 94 48 94 58 82 58 50 58S6 58 6 48C6 32 22 10 50 10Z" fill="#ea8a99"/><g fill="#fef6e6"><ellipse cx="50" cy="24" rx="9" ry="7"/><ellipse cx="24" cy="42" rx="8" ry="7"/><ellipse cx="77" cy="42" rx="8" ry="7"/><circle cx="50" cy="46" r="4.5"/></g>`,
   flower: `<path d="M50 96V60" stroke="#82b183" stroke-width="7" stroke-linecap="round"/><path d="M50 90Q26 92 22 72 46 70 50 90Z" fill="#91c48a"/>${petals(7, 25, 12, 16, '#edb8cc', 50, 41)}<circle cx="50" cy="41" r="19" fill="#f0ce8a"/>`,
   // ---- animals ----
+  honey: `<path d="M18 34H82Q96 60 82 88 78 95 50 95T18 88Q4 60 18 34Z" fill="#e2a878"/><rect x="14" y="22" width="72" height="17" rx="8" fill="#cf9468"/><path d="M20 24Q22 8 50 8T80 24V44Q80 52 74 52T68 44V38Q66 34 62 38V56Q62 64 56 64T50 56V38Q46 34 42 38V42Q42 48 36 48T30 42V36Q20 38 20 24Z" fill="#f3c865"/>${face(50, 74, 1)}`,
+  panda: head('#f6f2f5', '<ellipse cx="33" cy="52" rx="12" ry="14" fill="#8d8199" transform="rotate(20 33 52)"/><ellipse cx="67" cy="52" rx="12" ry="14" fill="#8d8199" transform="rotate(-20 67 52)"/><ellipse cx="50" cy="71" rx="16" ry="12" fill="#ffffff"/>', '<circle cx="21" cy="27" r="14" fill="#8d8199"/><circle cx="79" cy="27" r="14" fill="#8d8199"/>', snout()),
   bee: `<g class="wings"><ellipse cx="36" cy="26" rx="13" ry="19" fill="#dbeff9" transform="rotate(-22 36 26)"/><ellipse cx="60" cy="24" rx="13" ry="19" fill="#c9dee9" transform="rotate(14 60 24)"/></g><path d="M88 58 99 62 88 68Z" fill="${INK}"/><ellipse cx="51" cy="60" rx="41" ry="28" fill="#efd18a"/><path d="M56 32.5Q68 60 56 87.500L68 85Q80 60 68 35ZM78 39Q86 60 78 80L87 72Q95 60 87 47Z" fill="${INK}"/>${face(32, 57, 1.05)}`,
   fish: `<path d="M66 50 94 24Q98 50 94 78Z" fill="#f5a483" stroke="#f5a483" stroke-width="4" stroke-linejoin="round"/><path d="M36 26Q50 6 66 24L60 36Z" fill="#f5a483"/><ellipse cx="42" cy="51" rx="37" ry="28" fill="#f2ba8b"/><path d="M52 24Q66 50 52 78 64 74 72 62L79 51 72 40Q64 28 52 24Z" fill="#fdf0de" opacity=".75"/><path d="M50 56Q64 62 54 74 44 68 50 56Z" fill="#f5a483"/>${face(27, 48, .95)}`,
   bear: head('#c89e82', '<ellipse cx="50" cy="69" rx="20" ry="16" fill="#e6d3b9"/>', '<circle cx="21" cy="28" r="14" fill="#c89e82"/><circle cx="79" cy="28" r="14" fill="#c89e82"/><circle cx="21" cy="28" r="7" fill="#e8bdb7"/><circle cx="79" cy="28" r="7" fill="#e8bdb7"/>', snout()),
@@ -223,7 +225,7 @@ export function rider(worn = {}) {
 // The animals, whole: a body, clothes and arms that wave.
 const FOLK = {
   bear: ['#c79e80', '#ead3b6', '#9ec7b0'], bunny: ['#f1e9f3', '#ffffff', '#f0b7c6'], cat: ['#ecb985', '#fbeedd', '#a9c8e6'], fox: ['#ea9a7a', '#fbeedd', '#b9a7d8'],
-  duck: ['#f0dc95', '#fbf1cc', '#a5d0d8'], owl: ['#b9a5dc', '#e2d9f2', '#f0ce8a'], frog: ['#a4d197', '#d2ebc6', '#f2b49a'],
+  panda: ['#8d8199', '#f6f2f5', '#f0ce8a'], duck: ['#f0dc95', '#fbf1cc', '#a5d0d8'], owl: ['#b9a5dc', '#e2d9f2', '#f0ce8a'], frog: ['#a4d197', '#d2ebc6', '#f2b49a'],
 };
 export const folk = Object.keys(FOLK);
 export function critter(n, cls = '') {
@@ -245,6 +247,10 @@ export const kitchen = () => `<svg class="art" viewBox="0 0 400 320" preserveAsp
   <rect x="246" y="158" width="132" height="8" rx="3" fill="#d9b79a"/><rect x="246" y="218" width="132" height="8" rx="3" fill="#d9b79a"/>
   <path d="M254 130h26v22q0 6-6 6h-14q-6 0-6-6Z" fill="#cde6ea"/><rect x="252" y="124" width="30" height="8" rx="3" fill="#d79aa9"/><path d="M255 142h24v10q0 6-6 6h-12q-6 0-6-6Z" fill="#f3dca4"/><path d="M290 130h26v22q0 6-6 6h-14q-6 0-6-6Z" fill="#cde6ea"/><rect x="288" y="124" width="30" height="8" rx="3" fill="#a9c8e6"/><path d="M291 146h24v6q0 6-6 6h-12q-6 0-6-6Z" fill="#c9a184"/><path d="M334 158V128q18-20 36 0v30Z" fill="#cdbde8"/><circle cx="352" cy="118" r="5" fill="#b9a5dc"/>
   <path d="M256 218q-6-20 12-22 18 2 12 22Z" fill="#f4b9c8"/><path d="M268 196q-12-16-2-24M268 196q10-14 6-26M268 196q0-16-16-18" stroke="#9cc89a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M298 192h34v22q0 4-4 4h-26q-4 0-4-4Z" fill="#fffaf0"/><path d="M332 196q12 0 10 9t-12 7" stroke="#fffaf0" stroke-width="5" fill="none"/><ellipse cx="362" cy="210" rx="13" ry="8" fill="#e8c3a5"/>`)}</svg>`;
+const wheels = xs => xs.map(x => `<circle cx="${x}" cy="82" r="12" fill="${INK}"/><circle cx="${x}" cy="82" r="5" fill="#efddac"/>`).join('');
+export const wagon = c => wrap(`<path d="M-12 74H8" stroke="${INK}" stroke-width="6"/><rect x="4" y="26" width="92" height="48" rx="9" fill="${c}"/><rect x="13" y="33" width="74" height="35" rx="7" fill="#fef6e6"/><rect x="2" y="70" width="96" height="9" rx="4" fill="#d9b279"/>${wheels([26, 74])}`);
+export const coach = c => wrap(`<path d="M-14 38H8" stroke="${INK}" stroke-width="6"/><rect x="4" y="2" width="292" height="36" rx="9" fill="${c}"/><path d="M20 20H280" stroke="#fef6e6" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16"/><rect x="0" y="34" width="300" height="9" rx="4" fill="#d9b279"/><g transform="translate(0 -36)">${wheels([44, 78, 222, 256])}</g>`, '0 0 300 60');
+export const hive = () => wrap(`<path d="M50 2V14" stroke="#bf967d" stroke-width="5" stroke-linecap="round"/><path d="M50 8Q74 10 78 28 92 34 90 50 98 62 88 74 84 92 50 92T12 74Q2 62 10 50 8 34 22 28 26 10 50 8Z" fill="#f0c878"/><path d="M22 29Q50 38 78 29M10 51Q50 62 90 51M12 73Q50 84 88 73" stroke="#d9a65c" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="13" ry="12" fill="#8a6150"/>${face(50, 42, .9)}`);
 export const steam = () => '<svg class="steam" viewBox="0 0 100 60" aria-hidden="true"><path d="M30 58Q20 44 30 32T30 6"/><path d="M50 58Q40 44 50 32T50 6"/><path d="M70 58Q60 44 70 32T70 6"/></svg>';
 
 export const WARDROBE = [
@@ -292,6 +298,8 @@ const base = '<ellipse cx="60" cy="90" rx="56" ry="9" fill="#7fac82" opacity=".3
 const awning = (x, y, w, n, a, b) => { const s = w / n; return Array.from({ length: n }, (_, i) => `<path d="M${x + i * s} ${y}h${s}v14a${s / 2} ${s / 2} 0 0 1-${s} 0Z" fill="${i % 2 ? b : a}"/>`).join(''); };
 const mini = (n, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${items[n]}</g>`;
 export const PLACES = {
+  train: `${base}<path d="M2 90H118" stroke="#bf967d" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 8"/><path d="M4 86H116" stroke="#8d8199" stroke-width="3"/><path d="M64 34H112V84H64Z" fill="#efdecb"/><path d="M58 36 88 14 118 36Z" fill="#7fabdb"/><circle cx="88" cy="46" r="9" fill="#ffffff"/><path d="M88 40V46H93" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>${mini('train', 6, 24, .68)}`,
+  bees: `${base}<path d="M30 90V60" stroke="#bf967d" stroke-width="8" stroke-linecap="round"/><g transform="translate(26 6) scale(.8)">${hive().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>${mini('flower', 0, 50, .38)}${mini('flower', 90, 54, .32)}${mini('bee', 0, 14, .28)}${mini('bee', 94, 24, .25)}`,
   bake: `${base}<rect x="82" y="8" width="12" height="28" rx="2" fill="#bc917b"/><path d="M20 40H100V90H20Z" fill="#efdecb"/><path d="M60 6 108 38Q110 44 103 44H17Q10 44 12 38Z" fill="#ec93a9"/><path d="M60 6 108 38Q110 44 103 44H82Z" fill="#dc849a"/><path d="M26 90V66Q26 54 38 54T50 66V90Z" fill="#bc917b"/><circle cx="45" cy="74" r="2" fill="#efd58c"/><rect x="58" y="54" width="36" height="24" rx="4" fill="#afd7e7" stroke="#bc917b" stroke-width="4"/>${mini('cake', 64, 54, .24)}${mini('cupcake', 44, 8, .33)}`,
   garden: `${base}<path d="M8 74Q60 58 112 74V88Q60 98 8 88Z" fill="#b4917a"/><path d="M16 82Q60 70 104 82" stroke="#9c7e6d" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="1 9"/>
     <svg x="12" y="22" width="34" height="56" viewBox="-8 -8 116 172">${shapeFlower('star').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><svg x="42" y="6" width="38" height="70" viewBox="-8 -8 116 172">${shapeFlower('circle').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><svg x="76" y="22" width="34" height="56" viewBox="-8 -8 116 172">${shapeFlower('heart').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>${mini('can', 80, 64, .3)}`,
@@ -303,6 +311,7 @@ export const PLACES = {
 // Little signs of life on each building.
 const LIFE = {
   bake: '<g class="smoke" fill="#ffffff"><circle cx="88" cy="4" r="5"/><circle cx="88" cy="4" r="4"/><circle cx="88" cy="4" r="6"/></g>',
+  train: '<g class="smoke" fill="#ffffff"><circle cx="24" cy="32" r="5"/><circle cx="24" cy="32" r="4"/><circle cx="24" cy="32" r="6"/></g>',
   rainbow: '<g class="twinkles" fill="#ffffff"><path d="M24 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M92 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="M60 2l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500Z"/></g>',
 };
 export const place = id => wrap(PLACES[id] + (LIFE[id] || ''), '0 0 120 100', 'at-' + id);

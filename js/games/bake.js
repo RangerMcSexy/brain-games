@@ -20,12 +20,12 @@ const EATERS = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', frog: 'Fr
 
 export default async function bake(ctx) {
   const { stage, level } = ctx;
-  const steps = level, max = [3, 4, 5][level - 1];
+  const steps = [1, 2, 2][level - 1], [min, max] = [[3, 5], [4, 7], [6, 10]][level - 1]; // the first ingredient is the big count
   const what = await choose(ctx, 'What shall we bake today?', shuffle(Object.keys(BAKES)).map(id => ({ id, name: BAKES[id].name, art: A.art(id) })));
   const bakeIt = BAKES[what];
   const recipe = shuffle(bakeIt.food).slice(0, steps + 1).map((k, i) => {
     const single = ['butter', 'milk', 'flour', 'cheese'].includes(k);
-    return { k, n: single ? rand(1, 2) : rand(i ? 1 : 2, max) };
+    return { k, n: i ? rand(1, single ? 3 : Math.min(5, max)) : rand(min, max) };
   });
   ctx.pips(recipe.length + 4);
   stage.innerHTML = '<div class="scene kitchen"><div class="card count"></div><div class="bowl"><div class="layer"></div><div class="layer mix"></div><div class="layer peek"></div><div class="layer front"></div></div></div><div class="tray shelf"></div>';
@@ -105,7 +105,8 @@ export default async function bake(ctx) {
   animate(oven, 'enter'); ctx.ask(`Tap the oven to bake the ${bakeIt.one}${what === 'cupcake' ? 's' : ''}.`); ctx.next([oven]);
   await new Promise(r => tap(oven, r));
   ctx.next([]); ctx.good(); oven.classList.add('hot'); sfx.pop();
-  for (const [n, w] of [[3, 'Three'], [2, 'Two'], [1, 'One']]) { num.textContent = n; animate(num, 'pop'); sfx.count(n); ctx.say(w); await ctx.wait(1000); }
+  // Count down from five, or from ten once she is flying.
+  for (let n = level === 3 ? 10 : 5; n; n--) { num.textContent = n; animate(num, 'pop'); sfx.count(n); ctx.say(`${n}.`); await ctx.wait(900); }
   num.textContent = ''; sfx.ding(); ctx.step(); oven.classList.add('done'); oven.append(h(A.steam())); puffAt(oven, ['#fff', '#f7e3d4'], 16); animate(oven, 'squash');
   await ctx.say(`Ding! ${what === 'cupcake' ? 'The cupcakes are' : `The ${bakeIt.one} is`} ready.`);
 
@@ -144,7 +145,7 @@ export default async function bake(ctx) {
 
   // Birthday cakes need candles: count them as they go out.
   if (bakeIt.candles) {
-    const n = level + 2;
+    const n = level + 3;
     const candles = Array.from({ length: n }, (_, i) => { const c = h(`<button class="candle" aria-label="candle" style="left:${50 + (i - (n - 1) / 2) * 13}%">${A.candle(ICING[i % 4][0])}</button>`); cake.append(c); animate(c, 'enter'); return c; });
     ctx.ask(`Happy birthday! Tap the candles to blow them out.`); ctx.next([candles[0]]);
     await new Promise(r => {

@@ -1,13 +1,14 @@
 // Picnic: a gentle memory game. Lift the lids to find pairs, then hand the food out to the guests.
 import * as A from '../art.js';
-import { h, tap, carry, fly, near, burst, animate, shuffle, pick } from '../ui.js';
+import { h, tap, carry, fly, near, burst, animate, shuffle, pick, rand } from '../ui.js';
 import { sfx, canSpeak } from '../sound.js';
 
 const FOOD = ['apple', 'banana', 'strawberry', 'carrot', 'pear', 'cookie', 'cheese', 'cupcake', 'milk', 'bread', 'cake', 'egg'];
+const MANY = { apple: 'apples', banana: 'bananas', strawberry: 'strawberries', carrot: 'carrots', pear: 'pears', cookie: 'cookies', cheese: 'pieces of cheese', cupcake: 'cupcakes', milk: 'cartons of milk', bread: 'slices of bread', cake: 'cakes', egg: 'eggs' };
 const GUESTS = { bear: 'Bear', bunny: 'Bunny', cat: 'Cat', fox: 'Fox', duck: 'Duck', owl: 'Owl', frog: 'Frog' };
 const NAME = { apple: 'an apple', banana: 'a banana', strawberry: 'a strawberry', carrot: 'a carrot', pear: 'a pear', cookie: 'a cookie', cheese: 'some cheese', cupcake: 'a cupcake', milk: 'some milk', bread: 'some bread', cake: 'some cake', egg: 'an egg' };
 export default async function picnic(ctx) {
-  const { stage, level } = ctx, pairs = [3, 4, 6][level - 1];
+  const { stage, level } = ctx, pairs = [4, 6, 6][level - 1];
   ctx.pips(pairs + 3);
   stage.classList.add('solo');
   stage.innerHTML = `<div class="scene rug p${pairs}"></div>`;
@@ -49,19 +50,20 @@ export default async function picnic(ctx) {
   faces.forEach(f => tap(f, () => { animate(f, 'hop'); sfx.giggle(); }));
   sfx.giggle(); await ctx.say('Hooray, here come our friends for the picnic!');
   for (const [i, g] of guests.entries()) {
-    const want = wants[i], me = faces[i], some = NAME[want], show = () => { wish.innerHTML = A.art(want); wish.classList.remove('hide'); };
+    const want = wants[i], me = faces[i], n = [1, rand(2, 3), rand(2, 5)][level - 1], some = n > 1 ? `${n} ${MANY[want]}` : NAME[want], show = () => { wish.innerHTML = (n > 1 ? `<b class="num">${n}</b>` : '') + A.art(want); wish.classList.remove('hide'); };
     faces.forEach(f => f.classList.toggle('asking', f === me)); wish.style.setProperty('--at', i);
     if (level === 1 || !canSpeak()) show(); else { wish.innerHTML = '<b class="num">?</b>'; }
     animate(wish, 'enter'); tray.innerHTML = '';
     await new Promise(r => {
-      let ok = false;
+      let given = 0, eaten = 0;
       for (const f of shuffle(offer)) {
         const b = h(`<button class="item" aria-label="${f}">${A.art(f)}</button>`);
         const give = async dropped => {
-          if (ok) return;
+          if (given >= n) return;
           if (f !== want) { show(); return ctx.miss(b, `That's ${NAME[f]}. ${GUESTS[g]} wants ${some}.`); }
-          ok = true; ctx.good(); ctx.next([]); if (!dropped) await fly(b, me, { size: 30 }); b.classList.add('gone'); if (!ctx.alive) return;
-          sfx.crunch(); animate(me, 'chomp'); burst(me, ['#efd9b7', '#f2b6c7', '#efdea4'], 9); r();
+          const c = ++given; ctx.good(); if (n > 1) ctx.say(String(c)); if (c === n) ctx.next([]);
+          if (!dropped) await fly(b, me, { size: 30 }); if (c === n) b.classList.add('gone'); if (!ctx.alive) return;
+          sfx.crunch(); animate(me, 'chomp'); burst(me, ['#efd9b7', '#f2b6c7', '#efdea4'], 9); if (++eaten === n) r();
         };
         carry(b, { onTap: () => give(), onDrop: p => { if (!near(p, me, 1.3)) return false; give(true); return f === want; } });
         tray.append(b); if (f === want) ctx.next([b]);

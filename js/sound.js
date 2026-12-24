@@ -109,5 +109,7 @@ export const sfx = {
   puff: () => noise(0, .22, 900, 300, .16),
   giggle: () => [0, .1, .2, .32].forEach((t, i) => tone([620, 760, 680, 900][i], t, .09, { to: [760, 900, 820, 1100][i], vol: .1 })),
   gallop: () => [0, .12, .24, .5, .62, .74].forEach(t => tone(190, t, .06, { type: 'triangle', to: 120, vol: .16 })),
+  toot: () => { for (const t of [0, .32]) for (const f of [523, 659, 784]) tone(f, t, t ? .55 : .22, { type: 'triangle', vol: .07 }); },
+  buzz: () => [0, .16].forEach(t => tone(230, t, .2, { type: 'triangle', to: 290, vol: .09 })),
   gift: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach((n, i) => bell(SCALE[n], i * .06, .08)),
 };

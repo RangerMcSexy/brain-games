@@ -1,21 +1,23 @@
 # Marzipan's Meadow
 
-Six gentle learning games for children aged about 3 to 4, made for phones and tablets. All spoken aloud, so no reading is needed. No adverts, accounts or tracking.
+Eight gentle learning games for children aged about 3 to 4, made for phones and tablets. All spoken aloud, so no reading is needed. No adverts, accounts or tracking.
 
 | Place | What she does | What it teaches |
 | --- | --- | --- |
 | Bakery | Choose cupcakes, pizza or a birthday cake; count ingredients, stir, bake, decorate, blow out candles and share it | Counting, following steps |
 | Garden | Plant shape seeds, water them, find the flowers, count the ladybirds | Shapes, counting |
-| Shop | Choose a shop, serve animal customers, put their coins in the till | Numbers, how many |
-| Rainbow | Pop balloons to paint a rainbow, then a balloon party | Colours, then colour mixing |
-| Puddles | Help a duckling jump in the right puddle, then a magic rainbow one | First sounds, letters |
-| Picnic | Lift lids to find matching food, then feed the guests | Memory, listening |
+| Shop | Choose a shop, serve animal customers, put their coins in the till | Numbers to 10, adding |
+| Rainbow | Pop balloons to paint a rainbow, then a balloon party | Colours, then mixing, then patterns |
+| Puddles | Help a duckling jump in the right puddle, then a magic rainbow one | First sounds, letters, counting to 20 |
+| Picnic | Lift lids to find matching food, then give the guests as many as they ask for | Memory, listening, how many |
+| Train | Lay track in number order, find missing numbers, help passengers aboard | Counting to 20, adding |
+| Bees | Spot which flower has more, send bees home, fill the honeycomb | More or fewer, taking away, making 10 and 20 |
 
 ## Progress and rewards
 
 - Every finished game wins a **star**, which also plants a flower in the meadow.
 - Every 3 stars opens a **present**: 14 dress-up items for Marzipan the unicorn.
-- Each game has 3 **stickers**, won after 1, 3 and 6 rounds (18 in all).
+- Each game has 3 **stickers**, won after 1, 3 and 6 rounds (24 in all).
 - After 3 rounds an animal **friend** moves in at that place.
 - Each game has 3 **levels**. They go up after two confident rounds and ease back if she is struggling.
 - There is no losing: a wrong tap gets a wobble, a kind explanation, and then a hint.

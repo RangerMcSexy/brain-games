@@ -1,7 +1,7 @@
 {
   "name": "Marzipan's Meadow",
   "short_name": "Meadow",
-  "description": "Six gentle learning games for little ones.",
+  "description": "Eight gentle learning games for little ones.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

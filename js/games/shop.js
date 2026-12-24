@@ -24,11 +24,11 @@ export default async function shop(ctx) {
   let before = 0;
   for (const who of customers) {
     const kinds = shuffle(stock), wanted = [];
-    if (level < 3) { let n; do n = rand(1, level === 1 ? 3 : 5); while (n === before); before = n; wanted.push({ k: kinds[0], n }); }
-    else { wanted.push({ k: kinds[0], n: rand(1, 3) }, { k: kinds[1], n: rand(1, 3) }); }
+    if (level < 3) { let n; do n = level === 1 ? rand(2, 5) : rand(4, 9); while (n === before); before = n; wanted.push({ k: kinds[0], n }); }
+    else { wanted.push({ k: kinds[0], n: rand(2, 5) }, { k: kinds[1], n: rand(1, 5) }); }
     const total = wanted.reduce((t, w) => t + w.n, 0), noun = w => `${w.n} ${GOODS[w.k][w.n > 1 ? 1 : 0]}`;
-    buyer.innerHTML = A.critter(who, 'wave'); buyer.className = 'buyer arrive'; goods.innerHTML = ''; tray.className = 'tray shelf';
-    wish.innerHTML = wanted.map(w => `<span class="line"><b class="num">${w.n}</b>${A.art(w.k).repeat(w.n)}</span>`).join(''); animate(wish, 'enter');
+    buyer.innerHTML = A.critter(who, 'wave'); buyer.className = 'buyer arrive'; goods.innerHTML = ''; goods.classList.toggle('lots', total > 5); tray.className = 'tray shelf';
+    wish.innerHTML = wanted.map(w => `<span class="line ${w.n > 4 || (level === 3 && w.n > 3) ? 'lots' : ''}"><b class="num">${w.n}</b>${A.art(w.k).repeat(w.n)}</span>`).join(''); animate(wish, 'enter');
     const got = {}; let full;
     const served = new Promise(r => { full = r; });
     tray.innerHTML = '';
@@ -71,11 +71,11 @@ export default async function shop(ctx) {
         });
         row.append(b); if (n === total) ctx.next([b]);
       }
-      ctx.ask(level < 3 ? `How many ${GOODS[wanted[0].k][1]}? Press the number.` : 'How many things altogether? Press the number.');
+      ctx.ask(level < 3 ? `How many ${GOODS[wanted[0].k][1]}? Press the number.` : `${wanted[0].n} and ${wanted[1].n}. How many things altogether? Press the number.`);
     });
     sfx.till(); await ctx.say(`Yes, ${total}! That's ${total} ${total > 1 ? 'coins' : 'coin'}.`);
     // She takes the money: one coin at a time into the till.
-    const till = tray.querySelector('.till'); row.className = 'keys coins'; row.innerHTML = '';
+    const till = tray.querySelector('.till'); row.className = `keys coins ${total > 6 ? 'many' : ''}`; till.classList.toggle('little', total > 6); row.innerHTML = '';
     const coins = Array.from({ length: total }, () => h(`<button class="coin" aria-label="coin">${A.art('coin')}</button>`)); row.append(...coins);
     ctx.ask('Put the coins in the till!'); ctx.next([coins[0]]);
     await new Promise(r => {
